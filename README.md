@@ -1,6 +1,6 @@
-# 习算法 · Windows 本地判题工作台
+# 刷题台 · Windows 本地判题工作台
 
-面向 C、C++、Python 学习者的 Windows 桌面刷题助手：看题、写代码、本地编译/运行/判题，卡住时可以调用 AI 获取提示；离线编程词典覆盖常用语法、数据结构和经典算法。当前为免费 v0.2.0。
+面向 C、C++、Python 学习者的 Windows 桌面刷题助手：看题、写代码、本地编译/运行/判题，卡住时可以调用 AI 获取提示；离线编程词典覆盖常用语法、数据结构和经典算法。当前为免费 v0.3.0。
 
 ![界面预览](docs/ui-preview.png)
 
@@ -19,7 +19,7 @@
 
 ### 使用发布版 EXE
 
-发布到 GitHub Releases 后，在 Releases 下载 `习算法.exe` 即可双击运行。EXE 是单文件，已经内置 Python 运行环境、PySide6、词典和题库，**不需要本机安装 Python 或 PySide6 才能打开、查看题目和查词典**。
+发布到 GitHub Releases 后，在 Releases 下载 `刷题台.exe` 即可双击运行。EXE 是单文件，已经内置 Python 运行环境、PySide6、词典和题库，**不需要本机安装 Python 或 PySide6 才能打开、查看题目和查词典**。
 
 > EXE 未签名，Windows 首次运行时可能显示 SmartScreen 提示；请确认文件来源可信后再运行。
 
@@ -53,18 +53,18 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 等价命令：
 
 ```powershell
-python -m PyInstaller --noconfirm --clean AlgorithmStudy.spec
+python -m PyInstaller --noconfirm --clean PracticeDesk.spec
 ```
 
-输出为 `dist/AlgorithmStudy.exe`。资源文件 `dictionary.json`、`problems.json`、`cses/NOTICE.md`、`feedback_url.txt` 由 `AlgorithmStudy.spec` 打入 EXE；图标在 `assets/algorithm_study.ico`。
+输出为 `dist/PracticeDesk.exe`。资源文件 `dictionary.json`、`problems.json`、`cses/NOTICE.md`、`feedback_url.txt` 由 `PracticeDesk.spec` 打入 EXE；图标在 `assets/practice_desk.ico`。
 
 ### 打包自检
 
 构建后可以让 EXE 在无界面模式下检查自身数据与判题链路：
 
 ```powershell
-.\dist\AlgorithmStudy.exe --self-test "$env:TEMP\algorithm-study-selftest.txt"
-Get-Content -Encoding UTF8 "$env:TEMP\algorithm-study-selftest.txt"
+.\dist\PracticeDesk.exe --self-test "$env:TEMP\practice-desk-selftest.txt"
+Get-Content -Encoding UTF8 "$env:TEMP\practice-desk-selftest.txt"
 ```
 
 自检会验证词典条数（25）、分类元数据、题库（4 题）以及 Python/C/C++ 判题各 1 个用例；需要构建机上有对应工具链。
@@ -102,7 +102,7 @@ docs/                       README 截图
 .github/ISSUE_TEMPLATE/     问题反馈模板
 feedback_url.txt            在线反馈地址配置（未填写时使用复制/保存反馈文件）
 THIRD_PARTY_NOTICES.md      第三方组件与内容许可说明
-AlgorithmStudy.spec         PyInstaller 配置
+PracticeDesk.spec           PyInstaller 配置
 build.ps1 / requirements.txt
 ```
 

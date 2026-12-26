@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 LANGUAGES = {"C++": "cpp", "C": "c", "Python": "python"}
 CONTENT = Path(__file__).with_name("dictionary.json")
 FEEDBACK_URL_FILE = Path(__file__).with_name("feedback_url.txt")
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.3.0"
 MONO = QFont("Cascadia Mono", 11)
 
 
@@ -51,7 +51,7 @@ def walkthrough_text(passes):
 
 
 def configured_feedback_url():
-    env_url = os.environ.get("ALGORITHM_STUDY_FEEDBACK_URL", "").strip()
+    env_url = (os.environ.get("PRACTICE_DESK_FEEDBACK_URL") or os.environ.get("ALGORITHM_STUDY_FEEDBACK_URL") or "").strip()
     if env_url:
         return env_url
     candidates = []
@@ -73,14 +73,14 @@ class Bench(QMainWindow, Practice):
     def __init__(self, entries):
         super().__init__()
         self.entries = entries
-        self.settings = QSettings("AlgorithmStudy", "PracticeDesk")
+        self.settings = QSettings("PracticeDesk", "PracticeDesk")
         self.load_problems()
         self.coach = Coach(self)
         self.lang = self.settings.value("language", "cpp")
         if self.lang not in LANGUAGES.values():
             self.lang = "cpp"
         self.last_selection_source = None
-        self.setWindowTitle("习算法 · 本地判题工作台")
+        self.setWindowTitle("刷题台 · 本地判题工作台")
         self.resize(1380, 860)
         self.setMinimumSize(1024, 640)
         self.setWindowIcon(icon("code", "#5fe2c4", 32))
@@ -106,7 +106,7 @@ class Bench(QMainWindow, Practice):
         mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
         mark.setPixmap(icon("code", "#0a1119", 32).pixmap(QSize(20, 20)))
         tb.addWidget(mark)
-        tb.addWidget(label("习算法", "appBrand"))
+        tb.addWidget(label("刷题台", "appBrand"))
         tb.addWidget(label("本地判题 · 编程词典", "appSub"))
         tb.addStretch()
         self.top_import = QPushButton(icon("import", "#9fb8d1", 18), "导入题库", objectName="topAction")
@@ -444,7 +444,7 @@ class Bench(QMainWindow, Practice):
         python = shutil.which("python.exe") or shutil.which("python") or shutil.which("py.exe") or "未找到"
         service = self.coach.service.name if self.coach.service else "未配置"
         lines = [
-            "习算法问题反馈",
+            "刷题台问题反馈",
             f"版本：{APP_VERSION}",
             f"时间：{datetime.now():%Y-%m-%d %H:%M:%S}",
             f"系统：{platform.platform()}",
@@ -523,7 +523,7 @@ class Bench(QMainWindow, Practice):
             folder = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation) or str(Path.home())
             directory = Path(folder)
             directory.mkdir(parents=True, exist_ok=True)
-            target = directory / f"习算法-问题反馈-{datetime.now():%Y%m%d-%H%M%S}.txt"
+            target = directory / f"刷题台-问题反馈-{datetime.now():%Y%m%d-%H%M%S}.txt"
             try:
                 target.write_text(report.toPlainText(), encoding="utf-8")
             except OSError as error:

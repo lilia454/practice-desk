@@ -27,5 +27,5 @@
 
 ## 开发辅助工具（不在应用中运行）
 
-- Pillow 11.3.0（仅用于生成 `assets/algorithm_study.ico`，未随 EXE 运行）。
+- Pillow 11.3.0（仅用于生成 `assets/practice_desk.ico`，未随 EXE 运行）。
 - PyInstaller 6.15.0（仅用于打包）。
