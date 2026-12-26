@@ -126,4 +126,4 @@ build.ps1 / requirements.txt
 
 应用顶栏提供「问题反馈」入口：填写问题描述后会生成环境诊断信息（版本、系统、当前题目、语言、最近判题结果、Python/编译器路径、AI 服务名；不包含 API Key 和用户代码），可以一键复制或保存到桌面。
 
-在线反馈使用 GitHub Issues。把仓库的 Issues 新建页地址写入 `feedback_url.txt` 的第一行非注释内容（或构建时节入该文件），对话框就会出现「打开 GitHub Issues」按钮，并自动复制报告到剪贴板。仓库也提供了 [问题反馈模板](.github/ISSUE_TEMPLATE/bug_report.yml)。如果是编译/判题环境问题，请附上操作系统、语言工具链版本和对应题目的运行结果。
+在线反馈使用 GitHub Issues：<https://github.com/lilia454/practice-desk/issues/new>。仓库的 Issues 新建页地址保存在 `feedback_url.txt` 的第一行，构建时会嵌入 EXE；对话框的「打开 GitHub Issues」按钮会自动复制报告到剪贴板。仓库也提供了 [问题反馈模板](.github/ISSUE_TEMPLATE/bug_report.yml)。如果是编译/判题环境问题，请附上操作系统、语言工具链版本和对应题目的运行结果。
