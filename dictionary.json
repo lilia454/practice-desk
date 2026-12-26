@@ -1,0 +1,834 @@
+[
+  {
+    "id": "stdlib-sort",
+    "title": "标准库排序（qsort / std::sort / list.sort）",
+    "aliases": [
+      "数组从小到大排",
+      "数组怎么升序排列",
+      "整数排序",
+      "给数组排序",
+      "标准库排序",
+      "排序函数",
+      "qsort",
+      "std::sort",
+      "list.sort"
+    ],
+    "explanation": "C：qsort 在 <stdlib.h> 中。四个参数依次是数组首地址、元素个数、单个元素的字节数、比较函数。比较函数收到两个 const void *，必须返回负数、0 或正数来分别表示“前者小于、等于、大于后者”。示例用 (a > b) - (a < b) 得到 -1/0/1，不会像 a - b 那样在 INT_MIN 与 INT_MAX 之间溢出，所以负数和整数边界都安全。qsort 原地排序，结果写回原数组，没有返回值。\n\nC++：std::sort(v.begin(), v.end()) 默认按 < 升序排列，原地修改 v，结果保存在 v 中，没有新容器返回。对普通数组写 std::sort(a, a + n)，结果在 a 中。它不保证相等元素保持原顺序，需要稳定排序时用 std::stable_sort。\n\nPython：nums.sort() 原地升序排列，结果仍保存在 nums 中，返回值为 None，不要写成 nums = nums.sort()；若想保留原列表并得到新列表，用 sorted(nums)。list.sort 是稳定排序。\n\n等价的比较器写法也应视为正确：C 的比较函数可以用 if/else 返回 -1/0/1，C++ 可以传入表示升序的 lambda 或函数对象，只要排序后数组升序即可，不要只认示例中完全一样的写法。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint cmp_int(const void *pa, const void *pb) {\n    int a = *(const int *)pa;\n    int b = *(const int *)pb;\n    return (a > b) - (a < b);\n}\n\nint main(void) {\n    int a[] = {5, 1, 4, 2, -7, 0, 5};\n    size_t n = sizeof(a) / sizeof(a[0]);\n    qsort(a, n, sizeof(a[0]), cmp_int);\n    for (size_t i = 0; i < n; ++i) {\n        printf(\"%d%c\", a[i], i + 1 == n ? '\\n' : ' ');\n    }\n    return 0;\n}\n",
+        "usage": "把 cmp_int 和 qsort 调用用进自己的程序：a 换成你的 int 数组，n 是元素个数（对局部数组用 sizeof(a) / sizeof(a[0])；若数组以指针形参传入函数，必须另传 n），sizeof(a[0]) 是元素字节数。调用后升序结果就在原数组 a 中，不返回新数组。示例含 main，可保存为 sort.c 直接用 C 编译器编译运行。"
+      },
+      "cpp": {
+        "code": "#include <algorithm>\n#include <iostream>\n#include <vector>\n\nint main() {\n    std::vector<int> v = {5, 1, 4, 2, -7, 0, 5};\n    std::sort(v.begin(), v.end());\n    for (std::size_t i = 0; i < v.size(); ++i) {\n        std::cout << v[i] << (i + 1 == v.size() ? '\\n' : ' ');\n    }\n    return 0;\n}\n",
+        "usage": "把 v 换成你的 std::vector<int>，在需要排序的地方调用 std::sort(v.begin(), v.end())；空 vector 也安全。默认升序，结果直接改写 v，不返回新容器。要降序可传 std::greater<int>()。示例含 main，可保存为 sort.cpp 直接编译运行。"
+      },
+      "python": {
+        "code": "def main():\n    nums = [5, 1, 4, 2, -7, 0, 5]\n    nums.sort()\n    print(*nums)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "usage": "把 nums 换成你的整数列表，执行 nums.sort() 即可原地升序，结果保存在 nums 里；注意它返回 None。空列表、单元素、重复值和负数都可以直接调用。若要保留原列表并得到新列表，改用 sorted(nums)；降序用 nums.sort(reverse=True)。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "bubble-sort",
+    "title": "冒泡排序（提前结束优化）",
+    "aliases": [
+      "冒泡排序",
+      "冒泡法排序",
+      "手写冒泡排序",
+      "相邻交换排序",
+      "数组从小到大排",
+      "bubble sort"
+    ],
+    "explanation": "冒泡排序反复比较相邻元素 a[i] 和 a[i+1]：只有 a[i] > a[i+1]（严格大于）时才交换，让较大的元素向右移动。每趟结束时本趟最大值沉到右端，下一趟的 end 减 1，不再检查已经就位的元素；相等元素不交换，因此排序是稳定的。\n\n提前结束优化：每一趟开始时设 swapped = false，只要发生交换就置 true；如果一整趟都没有交换，说明数组已经有序，立即结束（break），不再跑后面的趟。\n\n复杂度：最好情况是输入已经升序（或非降序），第一趟做 n-1 次比较、不交换就提前结束，时间 O(n)；最坏情况是输入逆序，每趟都交换，共做 n(n-1)/2 次比较，时间 O(n²)；平均 O(n²)。额外空间 O(1)，原地修改数组。\n\n演示采用从左到右冒泡。等价的正确写法也可以从右到左把较小元素冒到左端，或记录最后一次交换的位置来缩小下一趟范围；只要保留“本趟无交换就提前结束”的优化、并在需要让元素向目标端移动时交换（从左到右时是 a[i] > a[i+1]，从右到左时是 a[i-1] > a[i]），就不应因遍历方向或写法细节不同判错。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\nvoid bubble_sort(int *a, int n) {\n    for (int end = n - 1; end > 0; --end) {\n        int swapped = 0;\n        for (int i = 0; i < end; ++i) {\n            if (a[i] > a[i + 1]) {\n                int tmp = a[i];\n                a[i] = a[i + 1];\n                a[i + 1] = tmp;\n                swapped = 1;\n            }\n        }\n        if (!swapped) {\n            break;\n        }\n    }\n}\n\nint main(void) {\n    int a[] = {5, 1, 4, 2};\n    int n = (int)(sizeof(a) / sizeof(a[0]));\n    bubble_sort(a, n);\n    for (int i = 0; i < n; ++i) {\n        printf(\"%d%c\", a[i], i + 1 == n ? '\\n' : ' ');\n    }\n    return 0;\n}\n",
+        "usage": "把 bubble_sort 复制到程序里，传入 int 数组首地址和元素个数 n；函数原地修改 a，升序结果就在 a 中，没有新数组返回。空数组传 n=0、单元素传 n=1 都不会进入循环。示例含 main，可保存为 bubble.c 直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <utility>\n#include <vector>\n\nvoid bubble_sort(std::vector<int>& a) {\n    int n = static_cast<int>(a.size());\n    for (int end = n - 1; end > 0; --end) {\n        bool swapped = false;\n        for (int i = 0; i < end; ++i) {\n            if (a[i] > a[i + 1]) {\n                std::swap(a[i], a[i + 1]);\n                swapped = true;\n            }\n        }\n        if (!swapped) {\n            break;\n        }\n    }\n}\n\nint main() {\n    std::vector<int> a = {5, 1, 4, 2};\n    bubble_sort(a);\n    for (int x : a) {\n        std::cout << x << ' ';\n    }\n    std::cout << '\\n';\n    return 0;\n}\n",
+        "usage": "调用 bubble_sort(v)，参数是非 const 的 std::vector<int>&；函数原地修改 v，结果在 v 中。空 vector 和单元素可直接调用，不会越界。示例含 main，可保存为 bubble.cpp 直接编译运行。"
+      },
+      "python": {
+        "code": "def bubble_sort(a):\n    end = len(a) - 1\n    while end > 0:\n        swapped = False\n        for i in range(end):\n            if a[i] > a[i + 1]:\n                a[i], a[i + 1] = a[i + 1], a[i]\n                swapped = True\n        if not swapped:\n            break\n        end -= 1\n    return a\n\n\nif __name__ == \"__main__\":\n    print(*bubble_sort([5, 1, 4, 2]))\n",
+        "usage": "调用 bubble_sort(a)，a 是 list[int]；函数原地修改 a，并返回同一个列表，所以写成 bubble_sort(a) 或 a = bubble_sort(a) 都可以。空列表和单元素会直接返回。示例可直接运行。"
+      }
+    },
+    "walkthrough": [
+      {
+        "pass": 1,
+        "description": "第一趟：n=4，end=3，i 依次为 0、1、2；每次比较 a[i] 与 a[i+1]，只有 a[i] > a[i+1] 才交换。本趟把最大的 5 送到下标 3；下一趟 end=2，只在前 3 个元素上比较，5 不再参与。",
+        "steps": [
+          {
+            "step": 1,
+            "compare": [
+              0,
+              1
+            ],
+            "before": [
+              5,
+              1,
+              4,
+              2
+            ],
+            "after": [
+              1,
+              5,
+              4,
+              2
+            ],
+            "swapped": true,
+            "note": "5 > 1，交换 a[0] 和 a[1]"
+          },
+          {
+            "step": 2,
+            "compare": [
+              1,
+              2
+            ],
+            "before": [
+              1,
+              5,
+              4,
+              2
+            ],
+            "after": [
+              1,
+              4,
+              5,
+              2
+            ],
+            "swapped": true,
+            "note": "5 > 4，交换 a[1] 和 a[2]"
+          },
+          {
+            "step": 3,
+            "compare": [
+              2,
+              3
+            ],
+            "before": [
+              1,
+              4,
+              5,
+              2
+            ],
+            "after": [
+              1,
+              4,
+              2,
+              5
+            ],
+            "swapped": true,
+            "note": "5 > 2，交换 a[2] 和 a[3]；第一趟结束，5 已到达下标 3"
+          }
+        ],
+        "result": [
+          1,
+          4,
+          2,
+          5
+        ]
+      }
+    ]
+  },
+  {
+    "id": "shell-sort",
+    "title": "希尔排序（折半增量序列）",
+    "aliases": [
+      "希尔排序",
+      "缩小增量排序",
+      "折半增量排序",
+      "分组插入排序",
+      "shell sort",
+      "数组从小到大排"
+    ],
+    "explanation": "希尔排序是分组插入排序。取元素个数 n，令 gap = n / 2（整数除法）；每一趟对相距 gap 的元素做插入排序，然后令 gap = gap / 2，重复到 gap 变为 0。本词条固定使用“长度除以二、逐轮减半”的间隔序列：floor(n/2), floor(n/4), …, 1（例如 n=4 时是 2、1；n=6 时是 3、1）。\n\n示例采用交换写法：对每个 i（从 gap 到 n-1），令 j = i；只要 j >= gap 且 a[j-gap] > a[j]，就交换这两个元素并令 j -= gap，直到条件不成立。相等元素不交换。等价的插入写法是先备份 key = a[i]，把较大的 a[j-gap] 依次后移，最后把 key 放回空位；它和交换写法每趟结束后的数组相同，只是中间状态不同，不应把其中一种判错。演示步骤按比较后数组的逻辑状态记录。\n\n复杂度（只对应上述折半间隔序列）：最好情况（输入已升序）每轮只做线性扫描、不交换，时间 O(n log n)；最坏情况时间 O(n²)。注意 O(n^{3/2}) 是其他间隔序列（如 Hibbard 序列）的结论，不要套用到这里的折半序列。额外空间 O(1)，原地排序；希尔排序不稳定，跨 gap 的交换或移动会改变相等元素的相对顺序。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\nvoid shell_sort(int *a, int n) {\n    for (int gap = n / 2; gap > 0; gap /= 2) {\n        for (int i = gap; i < n; ++i) {\n            for (int j = i; j >= gap && a[j - gap] > a[j]; j -= gap) {\n                int tmp = a[j];\n                a[j] = a[j - gap];\n                a[j - gap] = tmp;\n            }\n        }\n    }\n}\n\nint main(void) {\n    int a[] = {5, 1, 4, 2};\n    int n = (int)(sizeof(a) / sizeof(a[0]));\n    shell_sort(a, n);\n    for (int i = 0; i < n; ++i) {\n        printf(\"%d%c\", a[i], i + 1 == n ? '\\n' : ' ');\n    }\n    return 0;\n}\n",
+        "usage": "把 shell_sort 复制到程序里，传入 int 数组首地址和元素个数 n；函数原地修改 a，升序结果在 a 中。空数组或单元素时不会进入循环。示例含 main，可保存为 shell.c 直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <utility>\n#include <vector>\n\nvoid shell_sort(std::vector<int>& a) {\n    int n = static_cast<int>(a.size());\n    for (int gap = n / 2; gap > 0; gap /= 2) {\n        for (int i = gap; i < n; ++i) {\n            for (int j = i; j >= gap && a[j - gap] > a[j]; j -= gap) {\n                std::swap(a[j], a[j - gap]);\n            }\n        }\n    }\n}\n\nint main() {\n    std::vector<int> a = {5, 1, 4, 2};\n    shell_sort(a);\n    for (int x : a) {\n        std::cout << x << ' ';\n    }\n    std::cout << '\\n';\n    return 0;\n}\n",
+        "usage": "调用 shell_sort(v)，参数是非 const 的 std::vector<int>&；函数原地修改 v，结果在 v 中。空 vector 和单元素直接返回。示例含 main，可保存为 shell.cpp 直接编译运行。"
+      },
+      "python": {
+        "code": "def shell_sort(a):\n    n = len(a)\n    gap = n // 2\n    while gap > 0:\n        for i in range(gap, n):\n            j = i\n            while j >= gap and a[j - gap] > a[j]:\n                a[j], a[j - gap] = a[j - gap], a[j]\n                j -= gap\n        gap //= 2\n    return a\n\n\nif __name__ == \"__main__\":\n    print(*shell_sort([5, 1, 4, 2]))\n",
+        "usage": "调用 shell_sort(a)，a 是 list[int]；函数原地修改 a，并返回同一个列表，写成 shell_sort(a) 或 a = shell_sort(a) 都可以。空列表和单元素直接返回。示例可直接运行。"
+      }
+    },
+    "walkthrough": [
+      {
+        "pass": 1,
+        "gap": 2,
+        "description": "第一趟：n=4，gap=4/2=2。对相隔 2 的两个组 (a[0], a[2]) 和 (a[1], a[3]) 做插入；i 依次为 2、3。每次令 j=i，只要 j >= gap 且 a[j-gap] > a[j] 就交换并令 j -= gap。",
+        "steps": [
+          {
+            "step": 1,
+            "i": 2,
+            "compare": [
+              0,
+              2
+            ],
+            "before": [
+              5,
+              1,
+              4,
+              2
+            ],
+            "after": [
+              4,
+              1,
+              5,
+              2
+            ],
+            "swapped": true,
+            "note": "j=2：a[0]=5 > a[2]=4，交换 a[0] 与 a[2]（等价写法：备份 key=4，把 5 后移到下标 2，再把 4 放到下标 0）。j 变为 0 后小于 gap=2，停止。"
+          },
+          {
+            "step": 2,
+            "i": 3,
+            "compare": [
+              1,
+              3
+            ],
+            "before": [
+              4,
+              1,
+              5,
+              2
+            ],
+            "after": [
+              4,
+              1,
+              5,
+              2
+            ],
+            "swapped": false,
+            "note": "j=3：a[1]=1 不大于 a[3]=2（即 1 <= 2），不交换，数组不变，检查结束。"
+          }
+        ],
+        "result": [
+          4,
+          1,
+          5,
+          2
+        ],
+        "note": "第一趟结束。下一趟 gap=2/2=1，再按同样规则做普通插入排序，最终得到 [1, 2, 4, 5]。"
+      }
+    ]
+  },
+  {
+    "id": "selection-sort",
+    "title": "选择排序",
+    "aliases": [
+      "选择排序",
+      "选择法排序",
+      "手写选择排序",
+      "每轮选最小",
+      "数组从小到大排",
+      "selection sort"
+    ],
+    "explanation": "选择排序把数组分成左边的已排序区和右边的未排序区。第 i 趟从下标 i 到 n-1 中找出最小元素的下标 min_index；如果 min_index != i，就交换 a[i] 和 a[min_index]。每趟至多交换一次。\n\n比较次数总是 n(n-1)/2，所以时间 O(n²)；交换次数最多 n-1 次；额外空间 O(1)，原地排序。相等元素不更新最小值下标，但选择排序仍然不稳定：跨距离交换可能改变相等元素的相对顺序。\n\n示例用固定数组 [5, 1, 4, 2]；实际做题时把数组来源换成从标准输入读入的数据。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\nvoid selection_sort(int *a, int n) {\n    for (int i = 0; i < n - 1; ++i) {\n        int min_index = i;\n        for (int j = i + 1; j < n; ++j) {\n            if (a[j] < a[min_index]) {\n                min_index = j;\n            }\n        }\n        if (min_index != i) {\n            int tmp = a[i];\n            a[i] = a[min_index];\n            a[min_index] = tmp;\n        }\n    }\n}\n\nint main(void) {\n    int a[] = {5, 1, 4, 2};\n    int n = (int)(sizeof(a) / sizeof(a[0]));\n    selection_sort(a, n);\n    for (int i = 0; i < n; ++i) {\n        printf(\"%d%c\", a[i], i + 1 == n ? '\\n' : ' ');\n    }\n    return 0;\n}\n",
+        "usage": "把 selection_sort 复制到程序中，传入 int 数组首地址和元素个数；结果原地写回 a。没有元素或只有一个元素时循环不执行。示例中的固定数组可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <utility>\n#include <vector>\n\nvoid selection_sort(std::vector<int>& a) {\n    int n = static_cast<int>(a.size());\n    for (int i = 0; i < n - 1; ++i) {\n        int min_index = i;\n        for (int j = i + 1; j < n; ++j) {\n            if (a[j] < a[min_index]) {\n                min_index = j;\n            }\n        }\n        if (min_index != i) {\n            std::swap(a[i], a[min_index]);\n        }\n    }\n}\n\nint main() {\n    std::vector<int> a = {5, 1, 4, 2};\n    selection_sort(a);\n    for (int x : a) {\n        std::cout << x << ' ';\n    }\n    std::cout << '\\n';\n    return 0;\n}\n",
+        "usage": "调用 selection_sort(v)，参数是 std::vector<int>&；结果原地写回 v。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def selection_sort(a):\n    n = len(a)\n    for i in range(n - 1):\n        min_index = i\n        for j in range(i + 1, n):\n            if a[j] < a[min_index]:\n                min_index = j\n        if min_index != i:\n            a[i], a[min_index] = a[min_index], a[i]\n    return a\n\n\nif __name__ == \"__main__\":\n    print(*selection_sort([5, 1, 4, 2]))\n",
+        "usage": "调用 selection_sort(a)，a 是 list[int]；函数原地修改并返回同一个列表，空列表和单元素会直接返回。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "insertion-sort",
+    "title": "插入排序",
+    "aliases": [
+      "插入排序",
+      "直接插入排序",
+      "手写插入排序",
+      "扑克牌排序",
+      "数组从小到大排",
+      "insertion sort"
+    ],
+    "explanation": "插入排序维护一个已排好序的前缀 a[0..i-1]，每次把 a[i] 作为 key 插入到前面的有序区。从 j = i-1 开始向左看，只要 a[j] > key 就把 a[j] 向右移动一格，最后把 key 放到空出来的位置；相等时不移动，所以插入排序稳定。\n\n复杂度：最好情况（已经升序）每趟只比较一次，时间 O(n)；最坏情况（逆序）第 i 趟需要移动 i 次，时间 O(n²)；平均 O(n²)。额外空间 O(1)，原地排序。小规模或接近有序的数据很适合插入排序。\n\n示例用固定数组 [5, 1, 4, 2]；实际做题时把数组来源换成从标准输入读入的数据。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\nvoid insertion_sort(int *a, int n) {\n    for (int i = 1; i < n; ++i) {\n        int key = a[i];\n        int j = i - 1;\n        while (j >= 0 && a[j] > key) {\n            a[j + 1] = a[j];\n            --j;\n        }\n        a[j + 1] = key;\n    }\n}\n\nint main(void) {\n    int a[] = {5, 1, 4, 2};\n    int n = (int)(sizeof(a) / sizeof(a[0]));\n    insertion_sort(a, n);\n    for (int i = 0; i < n; ++i) {\n        printf(\"%d%c\", a[i], i + 1 == n ? '\\n' : ' ');\n    }\n    return 0;\n}\n",
+        "usage": "把 insertion_sort 复制到程序中，传入 int 数组首地址和元素个数；结果原地写回 a。空数组或单元素时循环不执行。示例包含 main，可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <vector>\n\nvoid insertion_sort(std::vector<int>& a) {\n    int n = static_cast<int>(a.size());\n    for (int i = 1; i < n; ++i) {\n        int key = a[i];\n        int j = i - 1;\n        while (j >= 0 && a[j] > key) {\n            a[j + 1] = a[j];\n            --j;\n        }\n        a[j + 1] = key;\n    }\n}\n\nint main() {\n    std::vector<int> a = {5, 1, 4, 2};\n    insertion_sort(a);\n    for (int x : a) {\n        std::cout << x << ' ';\n    }\n    std::cout << '\\n';\n    return 0;\n}\n",
+        "usage": "调用 insertion_sort(v)，参数是 std::vector<int>&；结果原地写回 v。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def insertion_sort(a):\n    for i in range(1, len(a)):\n        key = a[i]\n        j = i - 1\n        while j >= 0 and a[j] > key:\n            a[j + 1] = a[j]\n            j -= 1\n        a[j + 1] = key\n    return a\n\n\nif __name__ == \"__main__\":\n    print(*insertion_sort([5, 1, 4, 2]))\n",
+        "usage": "调用 insertion_sort(a)，a 是 list[int]；函数原地修改并返回同一个列表，空列表和单元素会直接返回。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "merge-sort",
+    "title": "归并排序",
+    "aliases": [
+      "归并排序",
+      "合并排序",
+      "分治排序",
+      "二路归并",
+      "数组从小到大排",
+      "merge sort"
+    ],
+    "explanation": "归并排序是分治法。对区间 [left, right) 取 mid = left + (right - left) / 2，分别递归排好左半和右半，再用两个指针把两个有序段合并到临时数组 tmp，最后复制回原数组。因为合并时遇到相等元素先取左边，排序是稳定的。\n\n每层合并总代价 O(n)，递归深度 O(log n)，所以最好、最坏、平均时间都是 O(n log n)。需要 O(n) 的临时数组，不是原地排序；递归调用栈额外占 O(log n)。\n\n示例用固定数组 [5, 1, 4, 2]；实际做题时把数组来源换成从标准输入读入的数据。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n#include <stdlib.h>\n\nstatic void merge_sort_range(int *a, int *tmp, int left, int right) {\n    if (right - left <= 1) {\n        return;\n    }\n    int mid = left + (right - left) / 2;\n    merge_sort_range(a, tmp, left, mid);\n    merge_sort_range(a, tmp, mid, right);\n\n    int i = left;\n    int j = mid;\n    int k = left;\n    while (i < mid && j < right) {\n        if (a[i] <= a[j]) {\n            tmp[k++] = a[i++];\n        } else {\n            tmp[k++] = a[j++];\n        }\n    }\n    while (i < mid) {\n        tmp[k++] = a[i++];\n    }\n    while (j < right) {\n        tmp[k++] = a[j++];\n    }\n    for (int p = left; p < right; ++p) {\n        a[p] = tmp[p];\n    }\n}\n\nvoid merge_sort(int *a, int n) {\n    if (n <= 1) {\n        return;\n    }\n    int *tmp = malloc((size_t)n * sizeof(*tmp));\n    if (tmp == NULL) {\n        return;\n    }\n    merge_sort_range(a, tmp, 0, n);\n    free(tmp);\n}\n\nint main(void) {\n    int a[] = {5, 1, 4, 2};\n    int n = (int)(sizeof(a) / sizeof(a[0]));\n    merge_sort(a, n);\n    for (int i = 0; i < n; ++i) {\n        printf(\"%d%c\", a[i], i + 1 == n ? '\\n' : ' ');\n    }\n    return 0;\n}\n",
+        "usage": "调用 merge_sort(a, n)，传入 int 数组和元素个数；函数原地修改 a。需要 O(n) 临时内存；本示例在分配失败时不排序，正式代码应检查并报告失败。空数组和单元素会直接返回。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <vector>\n\nvoid merge_sort_range(std::vector<int>& a, std::vector<int>& tmp, int left, int right) {\n    if (right - left <= 1) {\n        return;\n    }\n    int mid = left + (right - left) / 2;\n    merge_sort_range(a, tmp, left, mid);\n    merge_sort_range(a, tmp, mid, right);\n\n    int i = left;\n    int j = mid;\n    int k = left;\n    while (i < mid && j < right) {\n        if (a[i] <= a[j]) {\n            tmp[k++] = a[i++];\n        } else {\n            tmp[k++] = a[j++];\n        }\n    }\n    while (i < mid) {\n        tmp[k++] = a[i++];\n    }\n    while (j < right) {\n        tmp[k++] = a[j++];\n    }\n    for (int p = left; p < right; ++p) {\n        a[p] = tmp[p];\n    }\n}\n\nvoid merge_sort(std::vector<int>& a) {\n    std::vector<int> tmp(a.size());\n    merge_sort_range(a, tmp, 0, static_cast<int>(a.size()));\n}\n\nint main() {\n    std::vector<int> a = {5, 1, 4, 2};\n    merge_sort(a);\n    for (int x : a) {\n        std::cout << x << ' ';\n    }\n    std::cout << '\\n';\n    return 0;\n}\n",
+        "usage": "调用 merge_sort(v)，参数是 std::vector<int>&；函数原地修改 v，临时数组随函数自动管理。空 vector 和单元素会直接返回。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def merge_sort(a):\n    n = len(a)\n    tmp = [0] * n\n\n    def sort(left, right):\n        if right - left <= 1:\n            return\n        mid = (left + right) // 2\n        sort(left, mid)\n        sort(mid, right)\n        i, j, k = left, mid, left\n        while i < mid and j < right:\n            if a[i] <= a[j]:\n                tmp[k] = a[i]\n                i += 1\n            else:\n                tmp[k] = a[j]\n                j += 1\n            k += 1\n        while i < mid:\n            tmp[k] = a[i]\n            i += 1\n            k += 1\n        while j < right:\n            tmp[k] = a[j]\n            j += 1\n            k += 1\n        a[left:right] = tmp[left:right]\n\n    sort(0, n)\n    return a\n\n\nif __name__ == \"__main__\":\n    print(*merge_sort([5, 1, 4, 2]))\n",
+        "usage": "调用 merge_sort(a)，a 是 list[int]；函数原地修改并返回同一个列表，空列表和单元素会直接返回。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "quick-sort",
+    "title": "快速排序（Lomuto 分区）",
+    "aliases": [
+      "快速排序",
+      "快排",
+      "手写快排",
+      "quicksort",
+      "分治排序",
+      "数组从小到大排"
+    ],
+    "explanation": "快速排序也是分治。示例取区间最右边的元素 a[right] 作为基准 pivot，用 Lomuto 分区把 <= pivot 的元素放到左边，再交换 a[i] 和 a[right]，使 pivot 落到最终位置 i；然后递归处理 [left, i-1] 和 [i+1, right]。\n\n平均时间 O(n log n)，最坏情况（每次选到最大或最小元素，例如有序数组配固定右端 pivot）是 O(n²)，额外空间 O(log n) 递归栈（最坏 O(n)）。它不稳定。实际工程通常用带随机化/三路分区或 introsort 的实现；C++ std::sort 和 Python list.sort 可直接用于正式提交，手写快排主要用于理解分区和分治。\n\n其他正确的分区方式（如 Hoare 分区、随机选 pivot、三路分区）和本示例只是写法不同，不应被判错。这里只演示最直观的写法；大量相等元素时固定右端 pivot 会退化，建议换用 std::sort 或随机化基准。示例用固定数组 [5, 1, 4, 2]。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\nstatic void swap_int(int *a, int *b) {\n    int tmp = *a;\n    *a = *b;\n    *b = tmp;\n}\n\nstatic int partition(int *a, int left, int right) {\n    int pivot = a[right];\n    int i = left;\n    for (int j = left; j < right; ++j) {\n        if (a[j] <= pivot) {\n            swap_int(&a[i], &a[j]);\n            ++i;\n        }\n    }\n    swap_int(&a[i], &a[right]);\n    return i;\n}\n\nvoid quick_sort(int *a, int left, int right) {\n    if (left >= right) {\n        return;\n    }\n    int p = partition(a, left, right);\n    quick_sort(a, left, p - 1);\n    quick_sort(a, p + 1, right);\n}\n\nint main(void) {\n    int a[] = {5, 1, 4, 2};\n    int n = (int)(sizeof(a) / sizeof(a[0]));\n    quick_sort(a, 0, n - 1);\n    for (int i = 0; i < n; ++i) {\n        printf(\"%d%c\", a[i], i + 1 == n ? '\\n' : ' ');\n    }\n    return 0;\n}\n",
+        "usage": "调用 quick_sort(a, 0, n - 1)；left 和 right 都是包含在区间内的下标。空数组传 right = -1 会直接返回。函数原地修改 a，无返回数组。示例包含 main，可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <utility>\n#include <vector>\n\nvoid quick_sort(std::vector<int>& a, int left, int right) {\n    if (left >= right) {\n        return;\n    }\n    int pivot = a[right];\n    int i = left;\n    for (int j = left; j < right; ++j) {\n        if (a[j] <= pivot) {\n            std::swap(a[i], a[j]);\n            ++i;\n        }\n    }\n    std::swap(a[i], a[right]);\n    quick_sort(a, left, i - 1);\n    quick_sort(a, i + 1, right);\n}\n\nint main() {\n    std::vector<int> a = {5, 1, 4, 2};\n    quick_sort(a, 0, static_cast<int>(a.size()) - 1);\n    for (int x : a) {\n        std::cout << x << ' ';\n    }\n    std::cout << '\\n';\n    return 0;\n}\n",
+        "usage": "调用 quick_sort(v, 0, v.size() - 1)，v 是非 const 的 std::vector<int>&；left/right 均为闭区间下标。空 vector 时 right = -1，立即返回。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def quick_sort(a, left, right):\n    if left >= right:\n        return\n    pivot = a[right]\n    i = left\n    for j in range(left, right):\n        if a[j] <= pivot:\n            a[i], a[j] = a[j], a[i]\n            i += 1\n    a[i], a[right] = a[right], a[i]\n    quick_sort(a, left, i - 1)\n    quick_sort(a, i + 1, right)\n\n\nif __name__ == \"__main__\":\n    a = [5, 1, 4, 2]\n    quick_sort(a, 0, len(a) - 1)\n    print(*a)\n",
+        "usage": "调用 quick_sort(a, 0, len(a) - 1)；left/right 均为闭区间下标。空列表时 right = -1 会直接返回。函数原地修改 a，不返回新列表。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "binary-search",
+    "title": "二分查找（有序数组）",
+    "aliases": [
+      "二分查找",
+      "折半查找",
+      "binary search",
+      "二分法",
+      "有序数组查找",
+      "lower_bound"
+    ],
+    "explanation": "二分查找只适用于已经按非降序排好序的数组。示例用左闭右开区间 [left, right)：每次取 mid = left + (right - left) / 2，若 a[mid] < target 就让 left = mid + 1，否则让 right = mid。循环结束时 left 是第一个满足 a[left] >= target 的位置（lower_bound）；若 left < n 且 a[left] == target 就返回该下标，否则返回 -1。因此重复元素存在时返回的是第一次出现的位置。\n\n每次区间长度减半，时间 O(log n)，只用了常数个变量，额外空间 O(1)。mid 用 left + (right-left)/2 而不是 (left+right)/2，可以避免 left+right 很大时溢出。\n\n也可以用闭区间写法、C++ 的 std::lower_bound 或 Python 的 bisect_left，只要返回目标第一次出现的位置即可，不要因等价的区间写法不同判错。示例对数组 [1, 3, 5, 7, 9] 查找 7 和 8，输出 3 -1。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\nint binary_search_index(const int *a, int n, int target) {\n    int left = 0;\n    int right = n;\n    while (left < right) {\n        int mid = left + (right - left) / 2;\n        if (a[mid] < target) {\n            left = mid + 1;\n        } else {\n            right = mid;\n        }\n    }\n    if (left < n && a[left] == target) {\n        return left;\n    }\n    return -1;\n}\n\nint main(void) {\n    int a[] = {1, 3, 5, 7, 9};\n    int n = (int)(sizeof(a) / sizeof(a[0]));\n    printf(\"%d %d\\n\", binary_search_index(a, n, 7), binary_search_index(a, n, 8));\n    return 0;\n}\n",
+        "usage": "调用 binary_search_index(a, n, target)，要求 a 已按非降序排好；返回 target 第一次出现的 0 基下标，找不到返回 -1。空数组传 n = 0 会返回 -1。示例含 main，可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <vector>\n\nint binary_search_index(const std::vector<int>& a, int target) {\n    int left = 0;\n    int right = static_cast<int>(a.size());\n    while (left < right) {\n        int mid = left + (right - left) / 2;\n        if (a[mid] < target) {\n            left = mid + 1;\n        } else {\n            right = mid;\n        }\n    }\n    if (left < static_cast<int>(a.size()) && a[left] == target) {\n        return left;\n    }\n    return -1;\n}\n\nint main() {\n    std::vector<int> a = {1, 3, 5, 7, 9};\n    std::cout << binary_search_index(a, 7) << ' ' << binary_search_index(a, 8) << '\\n';\n    return 0;\n}\n",
+        "usage": "调用 binary_search_index(v, target)，要求 v 按非降序排好；返回 target 第一次出现的 0 基下标，找不到返回 -1。空 vector 也能安全调用。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def binary_search_index(a, target):\n    left = 0\n    right = len(a)\n    while left < right:\n        mid = left + (right - left) // 2\n        if a[mid] < target:\n            left = mid + 1\n        else:\n            right = mid\n    if left < len(a) and a[left] == target:\n        return left\n    return -1\n\n\nif __name__ == \"__main__\":\n    a = [1, 3, 5, 7, 9]\n    print(binary_search_index(a, 7), binary_search_index(a, 8))\n",
+        "usage": "调用 binary_search_index(a, target)，要求 a 按非降序排好；返回 target 第一次出现的 0 基下标，找不到返回 -1。空列表也能安全调用。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "prefix-sums",
+    "title": "前缀和（区间求和）",
+    "aliases": [
+      "前缀和",
+      "区间和",
+      "多次区间求和",
+      "prefix sum",
+      "一维前缀和"
+    ],
+    "explanation": "前缀和数组 pref 的长度是 n+1，规定 pref[0] = 0，并令 pref[i+1] = pref[i] + a[i]。于是原数组从下标 left 到 right（两端都包含）的元素和等于 pref[right+1] - pref[left]。下标从 0 开始，所以用 right+1 而不是 right。\n\n预处理 O(n)，每次区间查询 O(1)，需要 O(n) 的额外空间。元素和可能超过 32 位整数范围时，C/C++ 用 long long，Python 整数会自动扩容。\n\n示例对 a = [5, 1, 4, 2, 3] 查询左端点 1、右端点 3，输出 7。实际做题时若只有一次查询可以直接遍历累加；需要多次查询时前缀和才划算。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n#include <stdlib.h>\n\nvoid build_prefix(const int *a, int n, long long *pref) {\n    pref[0] = 0;\n    for (int i = 0; i < n; ++i) {\n        pref[i + 1] = pref[i] + a[i];\n    }\n}\n\nlong long range_sum(const long long *pref, int left, int right) {\n    return pref[right + 1] - pref[left];\n}\n\nint main(void) {\n    int a[] = {5, 1, 4, 2, 3};\n    int n = (int)(sizeof(a) / sizeof(a[0]));\n    long long *pref = malloc((size_t)(n + 1) * sizeof(*pref));\n    if (pref == NULL) {\n        return 1;\n    }\n    build_prefix(a, n, pref);\n    printf(\"%lld\\n\", range_sum(pref, 1, 3));\n    free(pref);\n    return 0;\n}\n",
+        "usage": "先申请长度为 n+1 的 long long 数组并调用 build_prefix(a, n, pref)，之后每次用 range_sum(pref, left, right) 求 a[left..right] 的和（两端包含）。示例查询 [1, 3] 输出 7。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <vector>\n\nstd::vector<long long> build_prefix(const std::vector<int>& a) {\n    std::vector<long long> pref(a.size() + 1, 0);\n    for (std::size_t i = 0; i < a.size(); ++i) {\n        pref[i + 1] = pref[i] + a[i];\n    }\n    return pref;\n}\n\nlong long range_sum(const std::vector<long long>& pref, int left, int right) {\n    return pref[right + 1] - pref[left];\n}\n\nint main() {\n    std::vector<int> a = {5, 1, 4, 2, 3};\n    std::vector<long long> pref = build_prefix(a);\n    std::cout << range_sum(pref, 1, 3) << '\\n';\n    return 0;\n}\n",
+        "usage": "先调用 build_prefix(v) 得到长度为 v.size()+1 的 long long 前缀和数组，再用 range_sum(pref, left, right) 求闭区间 [left, right] 的元素和。示例查询 [1, 3] 输出 7。"
+      },
+      "python": {
+        "code": "def build_prefix(a):\n    pref = [0] * (len(a) + 1)\n    for i, x in enumerate(a):\n        pref[i + 1] = pref[i] + x\n    return pref\n\n\ndef range_sum(pref, left, right):\n    return pref[right + 1] - pref[left]\n\n\nif __name__ == \"__main__\":\n    a = [5, 1, 4, 2, 3]\n    pref = build_prefix(a)\n    print(range_sum(pref, 1, 3))\n",
+        "usage": "先调用 build_prefix(a) 得到长度为 len(a)+1 的前缀和列表，再用 range_sum(pref, left, right) 求闭区间 [left, right] 的元素和。示例查询 [1, 3] 输出 7。"
+      }
+    }
+  },
+  {
+    "id": "stack-queue",
+    "title": "栈与队列（标准库用法）",
+    "aliases": [
+      "栈",
+      "队列",
+      "stack",
+      "queue",
+      "后进先出",
+      "先进先出",
+      "单调栈"
+    ],
+    "explanation": "栈是后进先出（LIFO）：最后 push 进去的元素最先 pop 出来，适合括号匹配、递归模拟、深度优先搜索。队列是先进先出（FIFO）：最先入队的元素最先出队，适合广度优先搜索、按顺序处理任务。\n\nC++ 直接用 std::stack 和 std::queue（std::queue 默认基于 deque）；Python 用 list 当栈（append/pop 在末尾都是 O(1)），用 collections.deque 当队列（append/popleft 都是 O(1)），不要用 list.pop(0) 当队列，那是 O(n)。C 标准库没有栈和队列容器，示例用定长数组演示栈顶下标和循环队列；正式代码要根据数据量分配容量并维护队头/队尾。\n\n示例输出：栈弹出 3 2 1，队列出队 10 20 30。压栈/弹栈和用 deque 的入队/出队均为均摊 O(1)。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\nint main(void) {\n    int stack[8];\n    int top = 0;\n    stack[top++] = 1;\n    stack[top++] = 2;\n    stack[top++] = 3;\n    while (top > 0) {\n        printf(\"%d \", stack[--top]);\n    }\n    printf(\"\\n\");\n\n    int queue[8];\n    int head = 0;\n    int tail = 0;\n    queue[tail] = 10;\n    tail = (tail + 1) % 8;\n    queue[tail] = 20;\n    tail = (tail + 1) % 8;\n    queue[tail] = 30;\n    tail = (tail + 1) % 8;\n    while (head != tail) {\n        printf(\"%d \", queue[head]);\n        head = (head + 1) % 8;\n    }\n    printf(\"\\n\");\n    return 0;\n}\n",
+        "usage": "C 示例用定长数组演示栈顶 top 和循环队列的 head/tail；正式使用时容量要按数据量调整，并确保入队前队列未满。栈使用 stack[top++] 入栈、stack[--top] 出栈；队列使用 queue[tail] 入队、queue[head] 出队，下标对容量取模。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <queue>\n#include <stack>\n\nint main() {\n    std::stack<int> st;\n    st.push(1);\n    st.push(2);\n    st.push(3);\n    while (!st.empty()) {\n        std::cout << st.top() << ' ';\n        st.pop();\n    }\n    std::cout << '\\n';\n\n    std::queue<int> q;\n    q.push(10);\n    q.push(20);\n    q.push(30);\n    while (!q.empty()) {\n        std::cout << q.front() << ' ';\n        q.pop();\n    }\n    std::cout << '\\n';\n    return 0;\n}\n",
+        "usage": "std::stack 用 push/pop/top，std::queue 用 push/pop/front；操作前用 empty() 判空。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "from collections import deque\n\n\ndef main():\n    stack = [1, 2, 3]\n    out = []\n    while stack:\n        out.append(stack.pop())\n    print(*out)\n\n    queue = deque([10, 20, 30])\n    out = []\n    while queue:\n        out.append(queue.popleft())\n    print(*out)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "usage": "list 当栈用 append() 入栈、pop() 出栈；deque 当队列用 append() 入队、popleft() 出队。不要用 list.pop(0) 当队列。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "graph-search",
+    "title": "图的遍历（DFS 与 BFS）",
+    "aliases": [
+      "深度优先搜索",
+      "广度优先搜索",
+      "DFS",
+      "BFS",
+      "深搜",
+      "广搜",
+      "图遍历",
+      "邻接表",
+      "连通性"
+    ],
+    "explanation": "图的深度优先搜索（DFS）沿着一条边尽量往深处走，走不动再回溯；广度优先搜索（BFS）借助队列，按距离起点的层数一圈一圈向外扩展。两者都需要用 visited/seen 标记已经访问过的顶点，否则遇到环会无限循环。\n\n用邻接表存图时，DFS 和 BFS 的时间都是 O(V+E)，额外空间 O(V)。BFS 按层访问，因此可以用来求无权图中的最少边数；DFS 常用来遍历连通分量、判断环或配合回溯。图不连通时，要对外层的每个未访问顶点再调用一次遍历。\n\n示例图有 6 个顶点，边为 0-1、0-2、1-3、4-5；C 示例用 6×6 邻接矩阵便于理解（遍历时扫描邻接矩阵，复杂度 O(V²)），C++/Python 示例用邻接表。从顶点 0 开始，两个示例都先输出 DFS 次序 0 1 3 2，再输出 BFS 次序 0 1 2 3。图的邻接表顺序不同时遍历次序可以不同，只要访问次序合法即可。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\n#define N 6\n\nstatic int adj[N][N];\nstatic int visited[N];\n\nstatic void add_edge(int u, int v) {\n    adj[u][v] = 1;\n    adj[v][u] = 1;\n}\n\nstatic void dfs(int u) {\n    visited[u] = 1;\n    printf(\"%d \", u);\n    for (int v = 0; v < N; ++v) {\n        if (adj[u][v] && !visited[v]) {\n            dfs(v);\n        }\n    }\n}\n\nstatic void bfs(int start) {\n    int queue[N];\n    int head = 0;\n    int tail = 0;\n    for (int i = 0; i < N; ++i) {\n        visited[i] = 0;\n    }\n    visited[start] = 1;\n    queue[tail++] = start;\n    while (head < tail) {\n        int u = queue[head++];\n        printf(\"%d \", u);\n        for (int v = 0; v < N; ++v) {\n            if (adj[u][v] && !visited[v]) {\n                visited[v] = 1;\n                queue[tail++] = v;\n            }\n        }\n    }\n}\n\nint main(void) {\n    add_edge(0, 1);\n    add_edge(0, 2);\n    add_edge(1, 3);\n    add_edge(4, 5);\n\n    dfs(0);\n    printf(\"\\n\");\n    bfs(0);\n    printf(\"\\n\");\n    return 0;\n}\n",
+        "usage": "示例把顶点数写死为 N=6，用 N×N 邻接矩阵存图；调用 dfs(0) 后 visited 会保留访问标记，调用 bfs(0) 会重新初始化。换图时修改 N、add_edge 调用和起始顶点；顶点多时改用邻接表。图不连通时还要对每个未访问的顶点再调用一次。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <queue>\n#include <vector>\n\nvoid add_edge(std::vector<std::vector<int>>& g, int u, int v) {\n    g[u].push_back(v);\n    g[v].push_back(u);\n}\n\nvoid dfs(int u, const std::vector<std::vector<int>>& g, std::vector<bool>& visited) {\n    visited[u] = true;\n    std::cout << u << ' ';\n    for (int v : g[u]) {\n        if (!visited[v]) {\n            dfs(v, g, visited);\n        }\n    }\n}\n\nvoid bfs(int start, const std::vector<std::vector<int>>& g) {\n    std::vector<bool> visited(g.size(), false);\n    std::queue<int> q;\n    visited[start] = true;\n    q.push(start);\n    while (!q.empty()) {\n        int u = q.front();\n        q.pop();\n        std::cout << u << ' ';\n        for (int v : g[u]) {\n            if (!visited[v]) {\n                visited[v] = true;\n                q.push(v);\n            }\n        }\n    }\n}\n\nint main() {\n    std::vector<std::vector<int>> g(6);\n    add_edge(g, 0, 1);\n    add_edge(g, 0, 2);\n    add_edge(g, 1, 3);\n    add_edge(g, 4, 5);\n\n    std::vector<bool> visited(g.size(), false);\n    dfs(0, g, visited);\n    std::cout << '\\n';\n    bfs(0, g);\n    std::cout << '\\n';\n    return 0;\n}\n",
+        "usage": "g 是邻接表，add_edge(g, u, v) 建无向边；调用 dfs 前准备 visited，bfs 内部会自行创建 visited。遍历不连通图时，外层遍历所有顶点，对每个未访问顶点调用一次 dfs/bfs。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "from collections import deque\n\n\ndef dfs(start, graph):\n    seen = set()\n    order = []\n\n    def visit(u):\n        seen.add(u)\n        order.append(u)\n        for v in graph[u]:\n            if v not in seen:\n                visit(v)\n\n    visit(start)\n    return order\n\n\ndef bfs(start, graph):\n    seen = {start}\n    q = deque([start])\n    order = []\n    while q:\n        u = q.popleft()\n        order.append(u)\n        for v in graph[u]:\n            if v not in seen:\n                seen.add(v)\n                q.append(v)\n    return order\n\n\ndef main():\n    graph = [[] for _ in range(6)]\n\n    def add_edge(u, v):\n        graph[u].append(v)\n        graph[v].append(u)\n\n    add_edge(0, 1)\n    add_edge(0, 2)\n    add_edge(1, 3)\n    add_edge(4, 5)\n\n    print(*dfs(0, graph))\n    print(*bfs(0, graph))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "usage": "graph 是邻接表（list of list），dfs(start, graph) 和 bfs(start, graph) 返回访问次序列表；函数会自动建 seen。递归版 dfs 在顶点很多的链状图上可能触发 Python 递归深度限制，可改成显式栈。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "zero-one-knapsack",
+    "title": "0-1 背包（一维动态规划）",
+    "aliases": [
+      "0-1背包",
+      "01背包",
+      "零一背包",
+      "背包问题",
+      "动态规划",
+      "一维DP",
+      "knapsack",
+      "dp"
+    ],
+    "explanation": "0-1 背包：有 n 件物品，第 i 件重量 weight[i]、价值 value[i]，背包容量为 capacity，每件物品最多选一次，求能获得的最大价值。\n\n一维写法用 dp[j] 表示容量不超过 j 时能获得的最大价值，初始全为 0（物品价值非负、重量为正整数）。对每件物品 i，让 j 从 capacity 递减到 weight[i]：dp[j] = max(dp[j], dp[j - weight[i]] + value[i])。j 必须从大到小更新，这样 dp[j - weight[i]] 还是上一件物品时的值，保证每件物品只用一次；如果从小到大更新，同一件物品会被重复使用，变成完全背包。\n\n时间 O(n × capacity)，额外空间 O(capacity)。示例容量 5，物品重量 [2, 3, 4, 5]、价值 [3, 4, 5, 6]，最优是选重量 2 和 3 的物品，价值 7，输出 7。代码用固定示例数据演示；实际做题时把 n、重量、价值、容量换成输入数据。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\nint main(void) {\n    int weight[] = {2, 3, 4, 5};\n    int value[] = {3, 4, 5, 6};\n    int n = (int)(sizeof(weight) / sizeof(weight[0]));\n    int capacity = 5;\n    int dp[6] = {0};\n\n    for (int i = 0; i < n; ++i) {\n        for (int j = capacity; j >= weight[i]; --j) {\n            int candidate = dp[j - weight[i]] + value[i];\n            if (candidate > dp[j]) {\n                dp[j] = candidate;\n            }\n        }\n    }\n    printf(\"%d\\n\", dp[capacity]);\n    return 0;\n}\n",
+        "usage": "示例把 dp 定长写成 int dp[capacity+1]；实际题目容量可能变化，可改为 malloc(capacity+1, sizeof(int)) 或定长足够大的数组。外层遍历物品，内层容量必须倒序遍历。示例可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <algorithm>\n#include <iostream>\n#include <vector>\n\nint main() {\n    std::vector<int> weight = {2, 3, 4, 5};\n    std::vector<int> value = {3, 4, 5, 6};\n    int capacity = 5;\n    std::vector<int> dp(capacity + 1, 0);\n\n    for (int i = 0; i < static_cast<int>(weight.size()); ++i) {\n        for (int j = capacity; j >= weight[i]; --j) {\n            dp[j] = std::max(dp[j], dp[j - weight[i]] + value[i]);\n        }\n    }\n    std::cout << dp[capacity] << '\\n';\n    return 0;\n}\n",
+        "usage": "dp 的大小为 capacity+1，初始化为 0；对每件物品 i，j 从 capacity 递减到 weight[i] 更新 dp[j]。价值很大时把 int 换成 long long。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def knapsack_01(weights, values, capacity):\n    dp = [0] * (capacity + 1)\n    for w, v in zip(weights, values):\n        for j in range(capacity, w - 1, -1):\n            candidate = dp[j - w] + v\n            if candidate > dp[j]:\n                dp[j] = candidate\n    return dp[capacity]\n\n\nif __name__ == \"__main__\":\n    print(knapsack_01([2, 3, 4, 5], [3, 4, 5, 6], 5))\n",
+        "usage": "调用 knapsack_01(weights, values, capacity)；weights 和 values 长度相同，dp 用一维列表，容量 j 必须从大到小遍历。返回 dp[capacity]。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "dsu",
+    "title": "并查集（路径压缩 + 按大小合并）",
+    "aliases": [
+      "并查集",
+      "union find",
+      "DSU",
+      "不相交集合",
+      "连通性",
+      "路径压缩",
+      "按秩合并"
+    ],
+    "explanation": "并查集维护若干个不相交的集合，支持两种操作：find(x) 找到 x 所在集合的代表元（根），unite(a, b) 把 a 和 b 所在的两个集合合并。\n\n用 parent[x] 指向父结点，根满足 parent[x] == x。find 时顺带做路径压缩，把沿途结点直接挂到根上；unite 时按集合大小合并，把小树挂到大树下面，避免树退化成链。两种优化合起来，单次操作的均摊时间接近 O(1)（更准确地说是 O(α(n))，α 是反阿克曼函数），空间 O(n)。\n\n并查集适合处理不断加边的连通性问题、Kruskal 最小生成树中的判环等。它只支持合并、不擅长删除或拆分集合。元素编号通常是 0 或 1 到 n-1，初始化时每个元素自成一个集合。\n\n示例把 0-1、1-2、3-4 合并，查询 0 与 2 是否连通输出 YES，查询 0 与 4 是否连通输出 NO。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\nint parent[8];\nint size_dsu[8];\n\nstatic void init_dsu(int n) {\n    for (int i = 0; i < n; ++i) {\n        parent[i] = i;\n        size_dsu[i] = 1;\n    }\n}\n\nstatic int find_root(int x) {\n    while (parent[x] != x) {\n        parent[x] = parent[parent[x]];\n        x = parent[x];\n    }\n    return x;\n}\n\nstatic int union_sets(int a, int b) {\n    a = find_root(a);\n    b = find_root(b);\n    if (a == b) {\n        return 0;\n    }\n    if (size_dsu[a] < size_dsu[b]) {\n        int tmp = a;\n        a = b;\n        b = tmp;\n    }\n    parent[b] = a;\n    size_dsu[a] += size_dsu[b];\n    return 1;\n}\n\nint main(void) {\n    init_dsu(6);\n    union_sets(0, 1);\n    union_sets(1, 2);\n    union_sets(3, 4);\n    printf(\"%s\\n\", find_root(0) == find_root(2) ? \"YES\" : \"NO\");\n    printf(\"%s\\n\", find_root(0) == find_root(4) ? \"YES\" : \"NO\");\n    return 0;\n}\n",
+        "usage": "先调用 init_dsu(n)，元素编号为 0..n-1；unite 用 union_sets(a, b) 完成合并，find_root(x) 返回根，判断两个元素是否同集合就比较 find_root 的结果。示例数组大小为 8，n=6；数据范围更大时请把 parent 和 size_dsu 容量调大。"
+      },
+      "cpp": {
+        "code": "#include <algorithm>\n#include <iostream>\n#include <numeric>\n#include <vector>\n\nstruct DSU {\n    std::vector<int> parent;\n    std::vector<int> size;\n\n    explicit DSU(int n) : parent(n), size(n, 1) {\n        std::iota(parent.begin(), parent.end(), 0);\n    }\n\n    int find(int x) {\n        while (parent[x] != x) {\n            parent[x] = parent[parent[x]];\n            x = parent[x];\n        }\n        return x;\n    }\n\n    bool unite(int a, int b) {\n        a = find(a);\n        b = find(b);\n        if (a == b) {\n            return false;\n        }\n        if (size[a] < size[b]) {\n            std::swap(a, b);\n        }\n        parent[b] = a;\n        size[a] += size[b];\n        return true;\n    }\n};\n\nint main() {\n    DSU dsu(6);\n    dsu.unite(0, 1);\n    dsu.unite(1, 2);\n    dsu.unite(3, 4);\n    std::cout << (dsu.find(0) == dsu.find(2) ? \"YES\" : \"NO\") << '\\n';\n    std::cout << (dsu.find(0) == dsu.find(4) ? \"YES\" : \"NO\") << '\\n';\n    return 0;\n}\n",
+        "usage": "构造 DSU dsu(n)，元素编号 0..n-1；用 dsu.find(x) 查根、dsu.unite(a, b) 合并（返回是否真的合并了两个不同集合）。示例可直接编译运行。"
+      },
+      "python": {
+        "code": "class DSU:\n    def __init__(self, n):\n        self.parent = list(range(n))\n        self.size = [1] * n\n\n    def find(self, x):\n        while self.parent[x] != x:\n            self.parent[x] = self.parent[self.parent[x]]\n            x = self.parent[x]\n        return x\n\n    def unite(self, a, b):\n        a = self.find(a)\n        b = self.find(b)\n        if a == b:\n            return False\n        if self.size[a] < self.size[b]:\n            a, b = b, a\n        self.parent[b] = a\n        self.size[a] += self.size[b]\n        return True\n\n\nif __name__ == \"__main__\":\n    dsu = DSU(6)\n    dsu.unite(0, 1)\n    dsu.unite(1, 2)\n    dsu.unite(3, 4)\n    print(\"YES\" if dsu.find(0) == dsu.find(2) else \"NO\")\n    print(\"YES\" if dsu.find(0) == dsu.find(4) else \"NO\")\n",
+        "usage": "构造 dsu = DSU(n)，元素编号 0..n-1；用 dsu.find(x) 查根、dsu.unite(a, b) 合并（返回是否合并了不同集合）。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "kmp",
+    "title": "KMP 字符串匹配",
+    "aliases": [
+      "KMP",
+      "字符串匹配",
+      "kmp算法",
+      "模式串匹配",
+      "前缀函数",
+      "next数组"
+    ],
+    "explanation": "KMP 在文本 text 中查找模式串 pattern 第一次出现的位置。暴力匹配失配时要把文本指针退回去，最坏时间 O(n × m)；KMP 先对模式串预处理一个前缀函数 lps（也常叫 next 数组）：lps[i] 表示 pattern[0..i] 的最长相等真前缀与真后缀的长度。失配时让模式串指针 j 回退到 lps[j-1]，文本指针 i 不后退。\n\n时间复杂度 O(n + m)：预处理 lps 用 O(m)，扫描文本用 O(n)（回退总次数受限）。额外空间 O(m) 存 lps。返回的是 0 基下标，找不到返回 -1。\n\nC++ 的 std::string::find 和 Python 的 str.find 也能完成同样的事；KMP 的价值在于展示如何在线性时间内完成模式匹配，以及利用前缀函数避免重复比较。示例在 \"abababacaba\" 中查找 \"ababaca\"，输出下标 2。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint kmp_search(const char *text, const char *pattern) {\n    int n = (int)strlen(text);\n    int m = (int)strlen(pattern);\n    if (m == 0) {\n        return 0;\n    }\n    int *lps = malloc((size_t)m * sizeof(*lps));\n    if (lps == NULL) {\n        return -1;\n    }\n    lps[0] = 0;\n    for (int i = 1, len = 0; i < m; ) {\n        if (pattern[i] == pattern[len]) {\n            lps[i++] = ++len;\n        } else if (len > 0) {\n            len = lps[len - 1];\n        } else {\n            lps[i++] = 0;\n        }\n    }\n    for (int i = 0, j = 0; i < n; ) {\n        if (text[i] == pattern[j]) {\n            ++i;\n            ++j;\n            if (j == m) {\n                free(lps);\n                return i - m;\n            }\n        } else if (j > 0) {\n            j = lps[j - 1];\n        } else {\n            ++i;\n        }\n    }\n    free(lps);\n    return -1;\n}\n\nint main(void) {\n    printf(\"%d\\n\", kmp_search(\"abababacaba\", \"ababaca\"));\n    return 0;\n}\n",
+        "usage": "调用 kmp_search(text, pattern)，两个参数都是以 '\\0' 结尾的字符串；返回 pattern 第一次出现的 0 基下标，找不到返回 -1；空模式串返回 0。函数内部动态分配 lps 并在返回前释放，内存分配失败时返回 -1。示例可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <string>\n#include <vector>\n\nint kmp_search(const std::string& text, const std::string& pattern) {\n    int n = static_cast<int>(text.size());\n    int m = static_cast<int>(pattern.size());\n    if (m == 0) {\n        return 0;\n    }\n    std::vector<int> lps(m, 0);\n    for (int i = 1, len = 0; i < m; ) {\n        if (pattern[i] == pattern[len]) {\n            lps[i++] = ++len;\n        } else if (len > 0) {\n            len = lps[len - 1];\n        } else {\n            lps[i++] = 0;\n        }\n    }\n    for (int i = 0, j = 0; i < n; ) {\n        if (text[i] == pattern[j]) {\n            ++i;\n            ++j;\n            if (j == m) {\n                return i - m;\n            }\n        } else if (j > 0) {\n            j = lps[j - 1];\n        } else {\n            ++i;\n        }\n    }\n    return -1;\n}\n\nint main() {\n    std::cout << kmp_search(\"abababacaba\", \"ababaca\") << '\\n';\n    return 0;\n}\n",
+        "usage": "调用 kmp_search(text, pattern)，参数是 std::string；返回 pattern 第一次出现的 0 基下标，找不到返回 -1，空模式串返回 0。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def build_lps(pattern):\n    lps = [0] * len(pattern)\n    length = 0\n    i = 1\n    while i < len(pattern):\n        if pattern[i] == pattern[length]:\n            length += 1\n            lps[i] = length\n            i += 1\n        elif length > 0:\n            length = lps[length - 1]\n        else:\n            lps[i] = 0\n            i += 1\n    return lps\n\n\ndef kmp_search(text, pattern):\n    if not pattern:\n        return 0\n    lps = build_lps(pattern)\n    j = 0\n    for i, ch in enumerate(text):\n        while j > 0 and ch != pattern[j]:\n            j = lps[j - 1]\n        if ch == pattern[j]:\n            j += 1\n            if j == len(pattern):\n                return i - len(pattern) + 1\n    return -1\n\n\nif __name__ == \"__main__\":\n    print(kmp_search(\"abababacaba\", \"ababaca\"))\n",
+        "usage": "调用 kmp_search(text, pattern)，返回 pattern 第一次出现的 0 基下标，找不到返回 -1，空模式串返回 0；build_lps(pattern) 单独返回前缀函数数组。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "standard-io",
+    "title": "标准输入输出（读入 n 个整数）",
+    "aliases": [
+      "输入输出",
+      "标准输入输出",
+      "怎么读入数据",
+      "读取n个整数",
+      "读入数组",
+      "scanf",
+      "cin",
+      "input",
+      "stdin",
+      "读数据"
+    ],
+    "explanation": "做本地判题和在线评测时，程序从标准输入读数据、把答案写到标准输出；不要打印“请输入”之类的提示语，否则会混进答案导致判错。最常见的格式是：第一行一个整数 n，第二行 n 个整数（可能用空格或换行分隔）。\n\nC 用 scanf 读取，并检查返回值判断是否成功；n 未知时先读 n 再分配数组。C++ 用 std::cin >>，可以先关闭与 stdio 的同步并解除绑定来提速。Python 可把 sys.stdin.buffer.read().split() 一次性转成整数列表：data[0] 是 n，data[1:1+n] 是数组；数据量大时比逐行 input() 快。\n\n示例程序读入 n 和 n 个整数，输出它们的总和。用输入 3、第二行 1 2 3 运行，输出 6。若题目是多组数据，要按题意用 while 循环读到结束，不要照搬只读一组的写法。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n;\n    if (scanf(\"%d\", &n) != 1) {\n        return 0;\n    }\n    int *a = malloc((size_t)n * sizeof(*a));\n    if (a == NULL) {\n        return 1;\n    }\n    for (int i = 0; i < n; ++i) {\n        if (scanf(\"%d\", &a[i]) != 1) {\n            free(a);\n            return 1;\n        }\n    }\n    long long sum = 0;\n    for (int i = 0; i < n; ++i) {\n        sum += a[i];\n    }\n    printf(\"%lld\\n\", sum);\n    free(a);\n    return 0;\n}\n",
+        "usage": "把示例放到 main 中，用输入 3 换行 1 2 3 运行，输出 6。若数组较小也可以直接定义固定长度数组；n 很大时按 n 动态分配并记得 free。读整数前检查 scanf 返回值，避免输入缺失时使用未初始化数据。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <vector>\n\nint main() {\n    std::ios::sync_with_stdio(false);\n    std::cin.tie(nullptr);\n\n    int n;\n    if (!(std::cin >> n)) {\n        return 0;\n    }\n    std::vector<int> a(n);\n    for (int& x : a) {\n        std::cin >> x;\n    }\n    long long sum = 0;\n    for (int x : a) {\n        sum += x;\n    }\n    std::cout << sum << '\\n';\n    return 0;\n}\n",
+        "usage": "把示例放到 main 中，用输入 3 换行 1 2 3 运行，输出 6。std::ios::sync_with_stdio(false) 和 cin.tie(nullptr) 可加快 cin/cout；关闭同步后不要混用 printf/scanf。"
+      },
+      "python": {
+        "code": "import sys\n\n\ndef main():\n    data = list(map(int, sys.stdin.buffer.read().split()))\n    if not data:\n        return\n    n = data[0]\n    a = data[1 : 1 + n]\n    print(sum(a))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "usage": "把示例保存为脚本，用输入 3 换行 1 2 3 运行，输出 6。sys.stdin.buffer.read().split() 按任意空白切分，对大量输入也较快；data[0] 是 n，data[1:1+n] 才是数组，不要把 n 也算进结果。"
+      }
+    }
+  },
+  {
+    "id": "recursion",
+    "title": "递归（阶乘）",
+    "aliases": [
+      "递归",
+      "函数调用自身",
+      "阶乘",
+      "recursion",
+      "递归三要素",
+      "自己调用自己"
+    ],
+    "explanation": "递归是函数直接或间接调用自己。写递归要抓住三件事：递归出口（什么时候不再调用自己）、每次递归问题规模要变小、把子问题的结果组合成原问题的结果。以阶乘为例：0! = 1! = 1（出口），当 n > 1 时 n! = n × (n-1)!。\n\n每次调用都会在调用栈上占一帧，阶乘递归的时间 O(n)、栈空间 O(n)。递归层数过深可能栈溢出；Python 默认递归深度约 1000，可用 sys.setrecursionlimit 提高，但更该考虑改写为循环。C/C++ 的 long long 在 n 较大时会溢出，工程上需要大整数或取模。\n\n递归在树、图搜索、分治中非常常见。一定要先写清楚出口，否则会无限递归。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\nlong long factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}\n\nint main(void) {\n    printf(\"%lld\\n\", factorial(5));\n    return 0;\n}\n",
+        "usage": "调用 factorial(n) 返回 n!；示例输出 5! = 120。n 较大时 long long 会溢出，需要换用大整数或取模。示例包含 main，可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n\nlong long factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}\n\nint main() {\n    std::cout << factorial(5) << '\\n';\n    return 0;\n}\n",
+        "usage": "调用 factorial(n) 返回 n!；示例输出 120。n 较大时 long long 会溢出。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\n\n\nif __name__ == \"__main__\":\n    print(factorial(5))\n",
+        "usage": "调用 factorial(n) 返回 n!；示例输出 120。Python 整数不会溢出，但递归层数受默认深度限制（约 1000）；n 很大时应改为循环。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "tree-traversal",
+    "title": "二叉树遍历（前序、中序、后序）",
+    "aliases": [
+      "二叉树遍历",
+      "前序遍历",
+      "中序遍历",
+      "后序遍历",
+      "先序遍历",
+      "树的遍历",
+      "preorder",
+      "inorder",
+      "postorder"
+    ],
+    "explanation": "二叉树的深度优先遍历按“根结点”在什么时候被访问，分为三种顺序：前序是“根、左、右”，中序是“左、根、右”，后序是“左、右、根”。每个结点只访问一次，时间 O(n)；递归调用栈高度等于树高 h，最坏退化成链时 h = n。\n\n示例用数组存放一棵完全二叉树：下标 i 的左孩子是 2i+1、右孩子是 2i+2；这只是一种紧凑表示。一般的二叉树结点带 left/right 指针，遍历的递归顺序完全相同。层序遍历（按层从上到下、从左到右）要用队列做广度优先搜索，不属于这里的三种深度优先顺序。\n\n示例树为 [1, 2, 3, 4, 5, 6, 7]，输出前序 1 2 4 5 3 6 7、中序 4 2 5 1 6 3 7、后序 4 5 2 6 7 3 1。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\nstatic void preorder(const int *tree, int n, int index) {\n    if (index >= n) {\n        return;\n    }\n    printf(\"%d \", tree[index]);\n    preorder(tree, n, index * 2 + 1);\n    preorder(tree, n, index * 2 + 2);\n}\n\nstatic void inorder(const int *tree, int n, int index) {\n    if (index >= n) {\n        return;\n    }\n    inorder(tree, n, index * 2 + 1);\n    printf(\"%d \", tree[index]);\n    inorder(tree, n, index * 2 + 2);\n}\n\nstatic void postorder(const int *tree, int n, int index) {\n    if (index >= n) {\n        return;\n    }\n    postorder(tree, n, index * 2 + 1);\n    postorder(tree, n, index * 2 + 2);\n    printf(\"%d \", tree[index]);\n}\n\nint main(void) {\n    int tree[] = {1, 2, 3, 4, 5, 6, 7};\n    int n = (int)(sizeof(tree) / sizeof(tree[0]));\n    preorder(tree, n, 0);\n    printf(\"\\n\");\n    inorder(tree, n, 0);\n    printf(\"\\n\");\n    postorder(tree, n, 0);\n    printf(\"\\n\");\n    return 0;\n}\n",
+        "usage": "示例把完全二叉树存成数组，preorder/inorder/postorder 分别输出前序、中序、后序。一般二叉树把下标访问改成 left/right 字段访问即可。示例包含 main，可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <vector>\n\nvoid preorder(const std::vector<int>& tree, int index) {\n    if (index >= static_cast<int>(tree.size())) {\n        return;\n    }\n    std::cout << tree[index] << ' ';\n    preorder(tree, index * 2 + 1);\n    preorder(tree, index * 2 + 2);\n}\n\nvoid inorder(const std::vector<int>& tree, int index) {\n    if (index >= static_cast<int>(tree.size())) {\n        return;\n    }\n    inorder(tree, index * 2 + 1);\n    std::cout << tree[index] << ' ';\n    inorder(tree, index * 2 + 2);\n}\n\nvoid postorder(const std::vector<int>& tree, int index) {\n    if (index >= static_cast<int>(tree.size())) {\n        return;\n    }\n    postorder(tree, index * 2 + 1);\n    postorder(tree, index * 2 + 2);\n    std::cout << tree[index] << ' ';\n}\n\nint main() {\n    std::vector<int> tree = {1, 2, 3, 4, 5, 6, 7};\n    preorder(tree, 0);\n    std::cout << '\\n';\n    inorder(tree, 0);\n    std::cout << '\\n';\n    postorder(tree, 0);\n    std::cout << '\\n';\n    return 0;\n}\n",
+        "usage": "示例用 vector 表示完全二叉树，调用 preorder/inorder/postorder 时传入根下标 0；一般二叉树可把结点写成带 left/right 指针的结构体。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def preorder(tree, index, out):\n    if index >= len(tree):\n        return\n    out.append(tree[index])\n    preorder(tree, index * 2 + 1, out)\n    preorder(tree, index * 2 + 2, out)\n\n\ndef inorder(tree, index, out):\n    if index >= len(tree):\n        return\n    inorder(tree, index * 2 + 1, out)\n    out.append(tree[index])\n    inorder(tree, index * 2 + 2, out)\n\n\ndef postorder(tree, index, out):\n    if index >= len(tree):\n        return\n    postorder(tree, index * 2 + 1, out)\n    postorder(tree, index * 2 + 2, out)\n    out.append(tree[index])\n\n\nif __name__ == \"__main__\":\n    tree = [1, 2, 3, 4, 5, 6, 7]\n    for order in (preorder, inorder, postorder):\n        out = []\n        order(tree, 0, out)\n        print(*out)\n",
+        "usage": "示例用 list 表示完全二叉树，每个 order 函数把访问结果追加到 out；一般树结点可以改成带 left/right 属性的类。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "greedy-activity",
+    "title": "贪心算法：活动选择",
+    "aliases": [
+      "贪心",
+      "贪心算法",
+      "活动选择",
+      "区间调度",
+      "最多不重叠区间",
+      "interval scheduling",
+      "greedy"
+    ],
+    "explanation": "活动选择问题：有若干活动，每个活动有开始时间和结束时间，同一时刻只能参加一个活动，求最多能参加多少个活动。示例认为“上一活动结束后下一活动可以立刻开始”，即下一活动的开始时间 >= 上一活动的结束时间。\n\n贪心策略：把所有活动按结束时间从早到晚排序；依次扫描，只要当前活动的开始时间不早于上一个选中活动的结束时间，就选中它，并把“上一个结束时间”更新为它的结束时间。按最早结束时间选，能给后面留下最多时间；用交换论证可以证明这样得到最多活动数。\n\n排序 O(n log n)，扫描 O(n)，额外空间 O(n) 用于存活动或排序；若输入已经按结束时间有序，则只需 O(n) 时间和 O(1) 额外空间。若题目的“不重叠”定义不同（例如相邻端点也算冲突），把兼容条件改成严格大于即可。\n\n示例有 11 个活动，最优可以参加 4 个，输出 4。",
+    "examples": {
+      "c": {
+        "code": "#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct {\n    int start;\n    int end;\n} Interval;\n\nstatic int cmp_interval(const void *pa, const void *pb) {\n    const Interval *a = (const Interval *)pa;\n    const Interval *b = (const Interval *)pb;\n    if (a->end != b->end) {\n        return (a->end > b->end) - (a->end < b->end);\n    }\n    return (a->start > b->start) - (a->start < b->start);\n}\n\nint main(void) {\n    Interval intervals[] = {\n        {1, 4}, {3, 5}, {0, 6}, {5, 7}, {3, 9}, {5, 9},\n        {6, 10}, {8, 11}, {8, 12}, {2, 14}, {12, 16}\n    };\n    int n = (int)(sizeof(intervals) / sizeof(intervals[0]));\n    qsort(intervals, (size_t)n, sizeof(intervals[0]), cmp_interval);\n\n    int count = 0;\n    int last_end = INT_MIN;\n    for (int i = 0; i < n; ++i) {\n        if (intervals[i].start >= last_end) {\n            ++count;\n            last_end = intervals[i].end;\n        }\n    }\n    printf(\"%d\\n\", count);\n    return 0;\n}\n",
+        "usage": "示例先按结束时间排序（结束相同再按开始时间），再线性扫描计数；把 intervals 换成题目输入即可。若定义不允许端点相接，把 start >= last_end 改成 start > last_end。示例包含 main，可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <algorithm>\n#include <iostream>\n#include <limits>\n#include <utility>\n#include <vector>\n\nint main() {\n    std::vector<std::pair<int, int>> intervals = {\n        {1, 4}, {3, 5}, {0, 6}, {5, 7}, {3, 9}, {5, 9},\n        {6, 10}, {8, 11}, {8, 12}, {2, 14}, {12, 16}\n    };\n    std::sort(intervals.begin(), intervals.end(), [](const auto& a, const auto& b) {\n        if (a.second != b.second) {\n            return a.second < b.second;\n        }\n        return a.first < b.first;\n    });\n\n    int count = 0;\n    int last_end = std::numeric_limits<int>::min();\n    for (const auto& interval : intervals) {\n        if (interval.first >= last_end) {\n            ++count;\n            last_end = interval.second;\n        }\n    }\n    std::cout << count << '\\n';\n    return 0;\n}\n",
+        "usage": "pair 的 first/second 分别表示活动开始和结束时间；按 second 排序后扫描，兼容则计数。若不允许端点相接，把 >= 改成 >。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def max_activities(intervals):\n    intervals = sorted(intervals, key=lambda item: (item[1], item[0]))\n    count = 0\n    last_end = None\n    for start, end in intervals:\n        if last_end is None or start >= last_end:\n            count += 1\n            last_end = end\n    return count\n\n\nif __name__ == \"__main__\":\n    intervals = [\n        (1, 4), (3, 5), (0, 6), (5, 7), (3, 9), (5, 9),\n        (6, 10), (8, 11), (8, 12), (2, 14), (12, 16)\n    ]\n    print(max_activities(intervals))\n",
+        "usage": "调用 max_activities(intervals)，每个区间是 (start, end)；函数按结束时间排序后贪心扫描，返回最多可选活动数。若不允许端点相接，把 start >= last_end 改成 start > last_end。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "dijkstra",
+    "title": "单源最短路（Dijkstra）",
+    "aliases": [
+      "最短路",
+      "单源最短路",
+      "Dijkstra",
+      "迪杰斯特拉",
+      "最短路径",
+      "堆优化",
+      "优先队列"
+    ],
+    "explanation": "Dijkstra 求一个起点到其余所有点的最短路径长度，要求所有边权非负。维护 dist[v] 为起点到 v 的当前最短距离，初始 dist[起点] = 0，其余为 INF。每轮选一个未确定、dist 最小的点 u 并确定它，然后用 u 的出边松弛：dist[v] = min(dist[v], dist[u] + w(u, v))。\n\nC 示例用邻接矩阵和 O(V²) 的选点方式，适合稠密图和小规模数据；C++/Python 用邻接表 + 优先队列（堆）维护候选点，复杂度 O((V+E) log V)。两种实现都能得到正确答案。若存在负权边，Dijkstra 不再适用，应改用 Bellman-Ford 等方法。\n\n示例无向图有 5 个顶点，边为 0-1(4)、0-2(1)、2-1(2)、1-3(5)、2-3(8)、3-4(3)、2-4(10)。从 0 出发的最短距离为 0 3 1 8 11。不可达点的 dist 保持 INF，具体输出按题目要求。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\n#define N 5\n#define INF 1000000000\n\nstatic void dijkstra(const int w[][N], int start, int dist[]) {\n    int used[N] = {0};\n    for (int i = 0; i < N; ++i) {\n        dist[i] = w[start][i];\n    }\n    dist[start] = 0;\n\n    for (int step = 0; step < N - 1; ++step) {\n        int u = -1;\n        for (int i = 0; i < N; ++i) {\n            if (!used[i] && (u == -1 || dist[i] < dist[u])) {\n                u = i;\n            }\n        }\n        if (u == -1 || dist[u] == INF) {\n            break;\n        }\n        used[u] = 1;\n        for (int v = 0; v < N; ++v) {\n            if (!used[v] && w[u][v] < INF && dist[u] + w[u][v] < dist[v]) {\n                dist[v] = dist[u] + w[u][v];\n            }\n        }\n    }\n}\n\nint main(void) {\n    int w[N][N];\n    for (int i = 0; i < N; ++i) {\n        for (int j = 0; j < N; ++j) {\n            w[i][j] = (i == j) ? 0 : INF;\n        }\n    }\n    w[0][1] = w[1][0] = 4;\n    w[0][2] = w[2][0] = 1;\n    w[2][1] = w[1][2] = 2;\n    w[1][3] = w[3][1] = 5;\n    w[2][3] = w[3][2] = 8;\n    w[3][4] = w[4][3] = 3;\n    w[2][4] = w[4][2] = 10;\n\n    int dist[N];\n    dijkstra(w, 0, dist);\n    for (int i = 0; i < N; ++i) {\n        printf(\"%d%c\", dist[i], i + 1 == N ? '\\n' : ' ');\n    }\n    return 0;\n}\n",
+        "usage": "dijkstra(w, start, dist) 中 w 是 N×N 邻接矩阵（无边为 INF），结果写入 dist；N 需要按题目规模调整。示例从 0 出发输出 0 3 1 8 11。示例包含 main，可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <functional>\n#include <iostream>\n#include <queue>\n#include <utility>\n#include <vector>\n\nint main() {\n    const int n = 5;\n    const int INF = 1000000000;\n    std::vector<std::vector<std::pair<int, int>>> graph(n);\n    auto add_edge = [&](int u, int v, int w) {\n        graph[u].push_back({v, w});\n        graph[v].push_back({u, w});\n    };\n    add_edge(0, 1, 4);\n    add_edge(0, 2, 1);\n    add_edge(2, 1, 2);\n    add_edge(1, 3, 5);\n    add_edge(2, 3, 8);\n    add_edge(3, 4, 3);\n    add_edge(2, 4, 10);\n\n    using State = std::pair<int, int>;\n    std::priority_queue<State, std::vector<State>, std::greater<State>> pq;\n    std::vector<int> dist(n, INF);\n    dist[0] = 0;\n    pq.push({0, 0});\n    while (!pq.empty()) {\n        auto [d, u] = pq.top();\n        pq.pop();\n        if (d != dist[u]) {\n            continue;\n        }\n        for (auto [v, w] : graph[u]) {\n            if (dist[v] > d + w) {\n                dist[v] = d + w;\n                pq.push({dist[v], v});\n            }\n        }\n    }\n\n    for (int i = 0; i < n; ++i) {\n        std::cout << dist[i] << (i + 1 == n ? '\\n' : ' ');\n    }\n    return 0;\n}\n",
+        "usage": "graph[u] 存 {邻接点, 边权}；dist 初始化为 INF、起点为 0，优先队列存 {当前距离, 顶点}，弹出的 dist 与记录不一致时跳过。示例从 0 出发输出 0 3 1 8 11。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "import heapq\n\n\ndef dijkstra(n, graph, start):\n    inf = 10 ** 30\n    dist = [inf] * n\n    dist[start] = 0\n    pq = [(0, start)]\n    while pq:\n        d, u = heapq.heappop(pq)\n        if d != dist[u]:\n            continue\n        for v, w in graph[u]:\n            nd = d + w\n            if nd < dist[v]:\n                dist[v] = nd\n                heapq.heappush(pq, (nd, v))\n    return dist\n\n\ndef main():\n    n = 5\n    graph = [[] for _ in range(n)]\n\n    def add_edge(u, v, w):\n        graph[u].append((v, w))\n        graph[v].append((u, w))\n\n    add_edge(0, 1, 4)\n    add_edge(0, 2, 1)\n    add_edge(2, 1, 2)\n    add_edge(1, 3, 5)\n    add_edge(2, 3, 8)\n    add_edge(3, 4, 3)\n    add_edge(2, 4, 10)\n\n    print(*dijkstra(n, graph, 0))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "usage": "dijkstra(n, graph, start) 返回长度 n 的距离列表；graph[u] 的元素是 (v, w)。优先队列里存 (距离, 顶点)，弹出时用 if d != dist[u] 跳过过期项。示例从 0 出发输出 0 3 1 8 11。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "mst-kruskal",
+    "title": "最小生成树（Kruskal）",
+    "aliases": [
+      "最小生成树",
+      "MST",
+      "Kruskal",
+      "克鲁斯卡尔",
+      "最小代价连通",
+      "最小生成树算法"
+    ],
+    "explanation": "最小生成树（MST）是连通无向带权图的一棵生成树，使所有边权之和最小。Kruskal 算法把边按权值从小到大排序，依次尝试每条边：如果两个端点当前属于不同的连通块，就把这条边加入生成树并合并两个连通块；如果已经在同一个连通块中，加入会形成环，就跳过。合并与判连通用并查集（DSU）维护。\n\n排序 O(m log m)，并查集部分接近 O(m α(n))，总时间 O(m log m)，空间 O(n + m)。算法对负权边也成立；如果图不连通，最终得到的是最小生成森林，检查加入的边数是否等于 n-1 即可判断是否存在最小生成树。另一种常见实现是 Prim 算法，适合稠密图。\n\n示例图有 4 个顶点、6 条边，Kruskal 依次选权值 1、2、3 的三条边，总权值 6，输出 6。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct {\n    int u;\n    int v;\n    int w;\n} Edge;\n\nstatic int parent[8];\nstatic int size_dsu[8];\n\nstatic int find_root(int x) {\n    while (parent[x] != x) {\n        parent[x] = parent[parent[x]];\n        x = parent[x];\n    }\n    return x;\n}\n\nstatic int union_sets(int a, int b) {\n    a = find_root(a);\n    b = find_root(b);\n    if (a == b) {\n        return 0;\n    }\n    if (size_dsu[a] < size_dsu[b]) {\n        int tmp = a;\n        a = b;\n        b = tmp;\n    }\n    parent[b] = a;\n    size_dsu[a] += size_dsu[b];\n    return 1;\n}\n\nstatic int cmp_edge(const void *pa, const void *pb) {\n    const Edge *a = (const Edge *)pa;\n    const Edge *b = (const Edge *)pb;\n    return (a->w > b->w) - (a->w < b->w);\n}\n\nint main(void) {\n    Edge edges[] = {\n        {0, 1, 1}, {1, 2, 2}, {2, 3, 3},\n        {0, 3, 10}, {0, 2, 5}, {1, 3, 7}\n    };\n    int n = 4;\n    int m = (int)(sizeof(edges) / sizeof(edges[0]));\n\n    for (int i = 0; i < n; ++i) {\n        parent[i] = i;\n        size_dsu[i] = 1;\n    }\n    qsort(edges, (size_t)m, sizeof(edges[0]), cmp_edge);\n\n    int total = 0;\n    int used = 0;\n    for (int i = 0; i < m && used < n - 1; ++i) {\n        if (union_sets(edges[i].u, edges[i].v)) {\n            total += edges[i].w;\n            ++used;\n        }\n    }\n    printf(\"%d\\n\", total);\n    return 0;\n}\n",
+        "usage": "示例用定长并查集 parent/size_dsu（容量 8）和边数组；使用前按顶点数初始化 parent 和 size_dsu。若图不连通，used 会小于 n-1，此时没有生成树；需要时输出失败标记。示例包含 main，可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <algorithm>\n#include <iostream>\n#include <numeric>\n#include <utility>\n#include <vector>\n\nstruct Edge {\n    int u;\n    int v;\n    int w;\n};\n\nstruct DSU {\n    std::vector<int> parent;\n    std::vector<int> size;\n\n    explicit DSU(int n) : parent(n), size(n, 1) {\n        std::iota(parent.begin(), parent.end(), 0);\n    }\n\n    int find(int x) {\n        while (parent[x] != x) {\n            parent[x] = parent[parent[x]];\n            x = parent[x];\n        }\n        return x;\n    }\n\n    bool unite(int a, int b) {\n        a = find(a);\n        b = find(b);\n        if (a == b) {\n            return false;\n        }\n        if (size[a] < size[b]) {\n            std::swap(a, b);\n        }\n        parent[b] = a;\n        size[a] += size[b];\n        return true;\n    }\n};\n\nint main() {\n    const int n = 4;\n    std::vector<Edge> edges = {\n        {0, 1, 1}, {1, 2, 2}, {2, 3, 3},\n        {0, 3, 10}, {0, 2, 5}, {1, 3, 7}\n    };\n    std::sort(edges.begin(), edges.end(), [](const Edge& a, const Edge& b) {\n        return a.w < b.w;\n    });\n\n    DSU dsu(n);\n    int total = 0;\n    int used = 0;\n    for (const Edge& e : edges) {\n        if (dsu.unite(e.u, e.v)) {\n            total += e.w;\n            ++used;\n            if (used == n - 1) {\n                break;\n            }\n        }\n    }\n    std::cout << total << '\\n';\n    return 0;\n}\n",
+        "usage": "把边存进 vector<Edge> 并按权值排序，DSU 负责合并与判连通；used 达到 n-1 时可提前结束。若需要判断图是否连通，循环后检查 used == n-1。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def kruskal(n, edges):\n    parent = list(range(n))\n    size = [1] * n\n\n    def find(x):\n        while parent[x] != x:\n            parent[x] = parent[parent[x]]\n            x = parent[x]\n        return x\n\n    total = 0\n    used = 0\n    for u, v, w in sorted(edges, key=lambda edge: edge[2]):\n        ru = find(u)\n        rv = find(v)\n        if ru == rv:\n            continue\n        if size[ru] < size[rv]:\n            ru, rv = rv, ru\n        parent[rv] = ru\n        size[ru] += size[rv]\n        total += w\n        used += 1\n        if used == n - 1:\n            break\n    return total\n\n\nif __name__ == \"__main__\":\n    edges = [(0, 1, 1), (1, 2, 2), (2, 3, 3), (0, 3, 10), (0, 2, 5), (1, 3, 7)]\n    print(kruskal(4, edges))\n",
+        "usage": "调用 kruskal(n, edges)，edges 的每个元素是 (u, v, w)；返回加入生成树的边权总和。若图可能不连通，可让函数同时返回 used 并把 used < n-1 作为无生成树的标志。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "topological-sort",
+    "title": "拓扑排序（Kahn 算法）",
+    "aliases": [
+      "拓扑排序",
+      "topo sort",
+      "DAG",
+      "有向无环图",
+      "课程表",
+      "Kahn",
+      "入度"
+    ],
+    "explanation": "拓扑排序只针对有向无环图（DAG）：把所有顶点排成一个序列，使每条有向边 u → v 中 u 都排在 v 前面。课程先修关系就是典型的 DAG。\n\nKahn 算法：统计每个顶点入度；把所有入度为 0 的顶点入队；反复取出队首顶点 u，输出它，并把 u 的所有出边指向的顶点 v 入度减 1，若 v 的入度变成 0 就入队。若最后输出的顶点数少于 n，说明图中有环，不存在拓扑序。\n\n每个顶点入队一次、每条边处理一次，使用邻接表时时间 O(V+E)，空间 O(V+E)。C 示例用邻接矩阵演示（复杂度 O(V²)），C++/Python 示例用邻接表。若同时有多个入度为 0 的顶点，不同输出顺序都是合法拓扑序，不应只认唯一答案。\n\n示例图的边为 0→1、0→2、1→3、2→3、3→4、2→5，一种合法输出是 0 1 2 3 5 4。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\n#define N 6\n\nint main(void) {\n    int adj[N][N] = {0};\n    int indegree[N] = {0};\n    int edges[][2] = {\n        {0, 1}, {0, 2}, {1, 3}, {2, 3}, {3, 4}, {2, 5}\n    };\n    int m = (int)(sizeof(edges) / sizeof(edges[0]));\n\n    for (int i = 0; i < m; ++i) {\n        int u = edges[i][0];\n        int v = edges[i][1];\n        adj[u][v] = 1;\n        ++indegree[v];\n    }\n\n    int queue[N];\n    int head = 0;\n    int tail = 0;\n    for (int i = 0; i < N; ++i) {\n        if (indegree[i] == 0) {\n            queue[tail++] = i;\n        }\n    }\n\n    int count = 0;\n    while (head < tail) {\n        int u = queue[head++];\n        if (count > 0) {\n            printf(\" \");\n        }\n        printf(\"%d\", u);\n        ++count;\n        for (int v = 0; v < N; ++v) {\n            if (adj[u][v]) {\n                --indegree[v];\n                if (indegree[v] == 0) {\n                    queue[tail++] = v;\n                }\n            }\n        }\n    }\n    printf(\"\\n\");\n    if (count != N) {\n        printf(\"CYCLE\\n\");\n    }\n    return 0;\n}\n",
+        "usage": "示例固定 N=6、用邻接矩阵存边；把 edges 换成题目中的有向边即可。若输出 count 小于 N，示例还会打印 CYCLE 表示存在环。示例包含 main，可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <queue>\n#include <utility>\n#include <vector>\n\nint main() {\n    const int n = 6;\n    std::vector<std::pair<int, int>> edges = {\n        {0, 1}, {0, 2}, {1, 3}, {2, 3}, {3, 4}, {2, 5}\n    };\n    std::vector<std::vector<int>> graph(n);\n    std::vector<int> indegree(n, 0);\n    for (auto [u, v] : edges) {\n        graph[u].push_back(v);\n        ++indegree[v];\n    }\n\n    std::queue<int> q;\n    for (int i = 0; i < n; ++i) {\n        if (indegree[i] == 0) {\n            q.push(i);\n        }\n    }\n\n    std::vector<int> order;\n    while (!q.empty()) {\n        int u = q.front();\n        q.pop();\n        order.push_back(u);\n        for (int v : graph[u]) {\n            --indegree[v];\n            if (indegree[v] == 0) {\n                q.push(v);\n            }\n        }\n    }\n\n    if (static_cast<int>(order.size()) != n) {\n        std::cout << \"CYCLE\\n\";\n        return 0;\n    }\n    for (int i = 0; i < n; ++i) {\n        std::cout << order[i] << (i + 1 == n ? '\\n' : ' ');\n    }\n    return 0;\n}\n",
+        "usage": "graph 为邻接表、indegree 为入度；把所有入度 0 的点入队，逐个删除其出边。若 order.size() != n 说明有环，示例输出 CYCLE。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "from collections import deque\n\n\ndef topological_order(n, edges):\n    graph = [[] for _ in range(n)]\n    indegree = [0] * n\n    for u, v in edges:\n        graph[u].append(v)\n        indegree[v] += 1\n\n    q = deque(i for i in range(n) if indegree[i] == 0)\n    order = []\n    while q:\n        u = q.popleft()\n        order.append(u)\n        for v in graph[u]:\n            indegree[v] -= 1\n            if indegree[v] == 0:\n                q.append(v)\n    return order if len(order) == n else []\n\n\nif __name__ == \"__main__\":\n    edges = [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4), (2, 5)]\n    order = topological_order(6, edges)\n    print(*order) if order else print(\"CYCLE\")\n",
+        "usage": "调用 topological_order(n, edges)，edges 中每条边是 (u, v)；返回一个拓扑序列表，若不存在（有环）返回空列表。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "two-pointers",
+    "title": "双指针（有序数组两数之和）",
+    "aliases": [
+      "双指针",
+      "两数之和",
+      "有序数组两数之和",
+      "two pointers",
+      "对撞指针",
+      "左右指针"
+    ],
+    "explanation": "双指针常用在有序数组上：用 left 指向最左端、right 指向最右端，根据两个指针处元素的和与目标值的关系移动其中一端。对有序数组查找是否存在两个数之和等于 target：若 a[left] + a[right] == target，找到一对；若和小于 target，因为 right 已经最大，只能增大 left；若和大于 target，因为 left 已经最小，只能减小 right。\n\n每轮至少移动一个指针，最多移动 n 次，时间 O(n)，额外空间 O(1)。前提是数组已经按非降序排好；如果数组无序，可以先排序（O(n log n)）但下标会变，或者改用哈希表（O(n) 时间、O(n) 空间）。题目若要求返回所有数对，需要处理重复值并继续移动指针，本示例只返回找到的一组下标。\n\n示例数组 [1, 2, 4, 7, 11]、目标 13，找到 2 + 11，对应下标 1 和 4，输出 1 4；找不到则输出 -1。双指针也常用于原地去重、合并有序数组、判断回文等。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\nint two_sum(const int *a, int n, int target, int *left_out, int *right_out) {\n    int left = 0;\n    int right = n - 1;\n    while (left < right) {\n        int sum = a[left] + a[right];\n        if (sum == target) {\n            *left_out = left;\n            *right_out = right;\n            return 1;\n        }\n        if (sum < target) {\n            ++left;\n        } else {\n            --right;\n        }\n    }\n    return 0;\n}\n\nint main(void) {\n    int a[] = {1, 2, 4, 7, 11};\n    int left;\n    int right;\n    if (two_sum(a, 5, 13, &left, &right)) {\n        printf(\"%d %d\\n\", left, right);\n    } else {\n        printf(\"-1\\n\");\n    }\n    return 0;\n}\n",
+        "usage": "two_sum(a, n, target, &left, &right) 要求 a 已按非降序排好；找到时返回 1 并把两个下标写入 left/right，找不到返回 0。示例输出 1 4。示例包含 main，可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <utility>\n#include <vector>\n\nbool two_sum(const std::vector<int>& a, int target, int& left_out, int& right_out) {\n    int left = 0;\n    int right = static_cast<int>(a.size()) - 1;\n    while (left < right) {\n        int sum = a[left] + a[right];\n        if (sum == target) {\n            left_out = left;\n            right_out = right;\n            return true;\n        }\n        if (sum < target) {\n            ++left;\n        } else {\n            --right;\n        }\n    }\n    return false;\n}\n\nint main() {\n    std::vector<int> a = {1, 2, 4, 7, 11};\n    int left;\n    int right;\n    if (two_sum(a, 13, left, right)) {\n        std::cout << left << ' ' << right << '\\n';\n    } else {\n        std::cout << \"-1\\n\";\n    }\n    return 0;\n}\n",
+        "usage": "two_sum(v, target, l, r) 要求 v 按非降序排好；找到返回 true 并写出下标，找不到返回 false。示例输出 1 4。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def two_sum(a, target):\n    left = 0\n    right = len(a) - 1\n    while left < right:\n        total = a[left] + a[right]\n        if total == target:\n            return left, right\n        if total < target:\n            left += 1\n        else:\n            right -= 1\n    return None\n\n\nif __name__ == \"__main__\":\n    result = two_sum([1, 2, 4, 7, 11], 13)\n    print(*result) if result is not None else print(-1)\n",
+        "usage": "调用 two_sum(a, target)，要求 a 按非降序排好；找到返回 (left, right) 下标元组，找不到返回 None。示例输出 1 4。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "bit-operations",
+    "title": "位运算（二进制中 1 的个数）",
+    "aliases": [
+      "位运算",
+      "位操作",
+      "二进制中1的个数",
+      "popcount",
+      "汉明重量",
+      "lowbit",
+      "bit"
+    ],
+    "explanation": "位运算直接操作整数的二进制位。常用技巧：x & (x - 1) 会清除 x 的最低位 1，而 x & -x 只保留最低位的 1（lowbit）；判断第 k 位是否为 1 用 (x >> k) & 1，把第 k 位置 1 用 x | (1 << k)，清 0 用 x & ~(1 << k)，翻转用 x ^ (1 << k)。\n\n统计 x 的二进制中 1 的个数时，循环执行 x &= x - 1，每执行一次就少一个 1，直到 x 变为 0，循环次数就是答案。时间 O(二进制中 1 的个数)（最坏 O(位数)），额外空间 O(1)。\n\nC/C++ 对负数做位运算与整数的符号表示有关，统计位模式时建议先用 unsigned int。Python 的 int 可以有任意多位，负数按补码语义表示成无限位，所以本示例只处理非负整数；Python 3.10+ 还可以直接用 x.bit_count()（或 bin(x).count(\"1\")）。\n\n示例统计 13（二进制 1101）中 1 的个数，输出 3。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n\nint count_ones(unsigned int x) {\n    int count = 0;\n    while (x != 0) {\n        x &= x - 1;\n        ++count;\n    }\n    return count;\n}\n\nint main(void) {\n    printf(\"%d\\n\", count_ones(13u));\n    return 0;\n}\n",
+        "usage": "调用 count_ones(x) 统计无符号整数的二进制位中 1 的个数；示例 count_ones(13u) 输出 3。负数请先转为对应的无符号位模式。示例包含 main，可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n\nint count_ones(unsigned int x) {\n    int count = 0;\n    while (x != 0) {\n        x &= x - 1;\n        ++count;\n    }\n    return count;\n}\n\nint main() {\n    std::cout << count_ones(13u) << '\\n';\n    return 0;\n}\n",
+        "usage": "调用 count_ones(x) 统计 x 的二进制中 1 的个数；示例输出 3。C++20 还可以用 std::popcount（本示例保持 C++17）。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def count_ones(x):\n    count = 0\n    while x:\n        x &= x - 1\n        count += 1\n    return count\n\n\nif __name__ == \"__main__\":\n    print(count_ones(13))\n",
+        "usage": "调用 count_ones(x) 统计非负整数的二进制中 1 的个数；示例 count_ones(13) 输出 3。负数的位运算会涉及无限位符号表示，统计前应先确认范围或转成固定位数的无符号值。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "sliding-window",
+    "title": "滑动窗口（最长无重复字符子串）",
+    "aliases": [
+      "滑动窗口",
+      "最长无重复字符子串",
+      "无重复字符的最长子串",
+      "sliding window",
+      "窗口",
+      "双指针滑动窗口"
+    ],
+    "explanation": "滑动窗口用两个边界 left、right 表示当前区间 [left, right]，随着 right 向右移动，按条件调整 left，避免重复枚举所有子区间。求最长无重复字符子串时，用“字符 → 最近一次出现的下标”记录位置；右指针每读入字符 c，如果 c 上次出现的位置 last[c] 不小于 left，说明它落在当前窗口内，就把 left 移到 last[c] + 1，使窗口重新无重复；然后更新 last[c] = right 和最大长度。\n\n每个字符被 right 扫一次、left 只向右移动，总时间 O(n)，额外空间取决于字符集大小（ASCII 为 O(1)，Unicode 为 O(min(n, σ))）。C 示例用 256 个 int 记录单字节字符；C++ 示例用 unordered_map、Python 用 dict 支持更一般的字符。若允许 Unicode 字符，C 版本要先按字符编码拆分或换成哈希表。\n\n示例 \"abcabcbb\" 的最长无重复子串长度是 3（\"abc\" 或 \"bca\" 等），输出 3。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n#include <string.h>\n\nint length_of_longest_substring(const char *s) {\n    int last[256];\n    for (int i = 0; i < 256; ++i) {\n        last[i] = -1;\n    }\n    int left = 0;\n    int best = 0;\n    int n = (int)strlen(s);\n    for (int right = 0; right < n; ++right) {\n        unsigned char c = (unsigned char)s[right];\n        if (last[c] >= left) {\n            left = last[c] + 1;\n        }\n        last[c] = right;\n        int length = right - left + 1;\n        if (length > best) {\n            best = length;\n        }\n    }\n    return best;\n}\n\nint main(void) {\n    printf(\"%d\\n\", length_of_longest_substring(\"abcabcbb\"));\n    return 0;\n}\n",
+        "usage": "调用 length_of_longest_substring(s) 返回最长无重复字符子串的长度；示例输出 3。C 版本按单字节字符统计（扩展 ASCII 也能处理），多字节 Unicode 请改用哈希表。示例包含 main，可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <string>\n#include <unordered_map>\n\nint length_of_longest_substring(const std::string& s) {\n    std::unordered_map<char, int> last;\n    int left = 0;\n    int best = 0;\n    for (int right = 0; right < static_cast<int>(s.size()); ++right) {\n        auto it = last.find(s[right]);\n        if (it != last.end() && it->second >= left) {\n            left = it->second + 1;\n        }\n        last[s[right]] = right;\n        int length = right - left + 1;\n        if (length > best) {\n            best = length;\n        }\n    }\n    return best;\n}\n\nint main() {\n    std::cout << length_of_longest_substring(\"abcabcbb\") << '\\n';\n    return 0;\n}\n",
+        "usage": "调用 length_of_longest_substring(s) 返回长度；last 记录每个字符上次出现的位置。示例输出 3。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def length_of_longest_substring(s):\n    last = {}\n    left = 0\n    best = 0\n    for right, ch in enumerate(s):\n        if ch in last and last[ch] >= left:\n            left = last[ch] + 1\n        last[ch] = right\n        best = max(best, right - left + 1)\n    return best\n\n\nif __name__ == \"__main__\":\n    print(length_of_longest_substring(\"abcabcbb\"))\n",
+        "usage": "调用 length_of_longest_substring(s) 返回最长无重复字符子串的长度；last 是字符到最近下标的 dict。示例输出 3。示例可直接运行。"
+      }
+    }
+  },
+  {
+    "id": "lcs",
+    "title": "最长公共子序列（LCS）",
+    "aliases": [
+      "最长公共子序列",
+      "LCS",
+      "动态规划",
+      "公共子序列",
+      "子序列",
+      "longest common subsequence"
+    ],
+    "explanation": "最长公共子序列（LCS）求两个序列的最长子序列长度。子序列不要求连续，但元素相对顺序必须保持；例如 \"ABCBDAB\" 和 \"BDCABA\" 的 LCS 长度是 4（如 \"BCBA\"）。\n\n设 dp[i][j] 表示第一个字符串前 i 个字符与第二个字符串前 j 个字符的 LCS 长度，边界 dp[0][*] = dp[*][0] = 0。若 a[i-1] == b[j-1]，则 dp[i][j] = dp[i-1][j-1] + 1；否则 dp[i][j] = max(dp[i-1][j], dp[i][j-1])。答案在 dp[n][m]。\n\n时间 O(nm)，空间 O(nm)；如果只需要长度，可以把二维数组压缩成两行或一列，空间降到 O(min(n,m))。如果想还原出具体子序列，可以从 dp[n][m] 倒推，或者在二维数组中记录决策。注意 LCS 不等于最长公共子串：子串必须连续，子序列可以不连续。\n\n示例对 \"ABCBDAB\" 和 \"BDCABA\" 输出 4。",
+    "examples": {
+      "c": {
+        "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint lcs_length(const char *a, const char *b) {\n    int n = (int)strlen(a);\n    int m = (int)strlen(b);\n    int width = m + 1;\n    int *dp = calloc((size_t)(n + 1) * (size_t)width, sizeof(*dp));\n    if (dp == NULL) {\n        return -1;\n    }\n    for (int i = 1; i <= n; ++i) {\n        for (int j = 1; j <= m; ++j) {\n            if (a[i - 1] == b[j - 1]) {\n                dp[i * width + j] = dp[(i - 1) * width + (j - 1)] + 1;\n            } else {\n                int up = dp[(i - 1) * width + j];\n                int left = dp[i * width + (j - 1)];\n                dp[i * width + j] = up > left ? up : left;\n            }\n        }\n    }\n    int answer = dp[n * width + m];\n    free(dp);\n    return answer;\n}\n\nint main(void) {\n    printf(\"%d\\n\", lcs_length(\"ABCBDAB\", \"BDCABA\"));\n    return 0;\n}\n",
+        "usage": "调用 lcs_length(a, b)，两个参数都是以 '\\0' 结尾的字符串；返回 LCS 长度，内存分配失败返回 -1。示例输出 4。示例包含 main，可直接编译运行。"
+      },
+      "cpp": {
+        "code": "#include <iostream>\n#include <string>\n#include <vector>\n\nint lcs_length(const std::string& a, const std::string& b) {\n    int n = static_cast<int>(a.size());\n    int m = static_cast<int>(b.size());\n    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m + 1, 0));\n    for (int i = 1; i <= n; ++i) {\n        for (int j = 1; j <= m; ++j) {\n            if (a[i - 1] == b[j - 1]) {\n                dp[i][j] = dp[i - 1][j - 1] + 1;\n            } else {\n                dp[i][j] = std::max(dp[i - 1][j], dp[i][j - 1]);\n            }\n        }\n    }\n    return dp[n][m];\n}\n\nint main() {\n    std::cout << lcs_length(\"ABCBDAB\", \"BDCABA\") << '\\n';\n    return 0;\n}\n",
+        "usage": "调用 lcs_length(a, b) 返回两个 std::string 的 LCS 长度；dp 是 (n+1)×(m+1) 的二维数组。示例输出 4。示例包含 main，可直接编译运行。"
+      },
+      "python": {
+        "code": "def lcs_length(a, b):\n    n = len(a)\n    m = len(b)\n    dp = [[0] * (m + 1) for _ in range(n + 1)]\n    for i in range(1, n + 1):\n        for j in range(1, m + 1):\n            if a[i - 1] == b[j - 1]:\n                dp[i][j] = dp[i - 1][j - 1] + 1\n            else:\n                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])\n    return dp[n][m]\n\n\nif __name__ == \"__main__\":\n    print(lcs_length(\"ABCBDAB\", \"BDCABA\"))\n",
+        "usage": "调用 lcs_length(a, b) 返回 LCS 长度；a、b 可以是字符串或序列，dp 是 (n+1)×(m+1) 的二维列表。示例输出 4。示例可直接运行。"
+      }
+    }
+  }
+]
