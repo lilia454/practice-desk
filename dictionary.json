@@ -27,7 +27,10 @@
         "code": "def main():\n    nums = [5, 1, 4, 2, -7, 0, 5]\n    nums.sort()\n    print(*nums)\n\n\nif __name__ == \"__main__\":\n    main()\n",
         "usage": "把 nums 换成你的整数列表，执行 nums.sort() 即可原地升序，结果保存在 nums 里；注意它返回 None。空列表、单元素、重复值和负数都可以直接调用。若要保留原列表并得到新列表，改用 sorted(nums)；降序用 nums.sort(reverse=True)。示例可直接运行。"
       }
-    }
+    },
+    "category": "排序",
+    "subcategory": "标准库",
+    "level": "入门"
   },
   {
     "id": "bubble-sort",
@@ -131,7 +134,10 @@
           5
         ]
       }
-    ]
+    ],
+    "category": "排序",
+    "subcategory": "交换排序",
+    "level": "基础"
   },
   {
     "id": "shell-sort",
@@ -218,7 +224,10 @@
         ],
         "note": "第一趟结束。下一趟 gap=2/2=1，再按同样规则做普通插入排序，最终得到 [1, 2, 4, 5]。"
       }
-    ]
+    ],
+    "category": "排序",
+    "subcategory": "插入排序",
+    "level": "进阶"
   },
   {
     "id": "selection-sort",
@@ -245,7 +254,10 @@
         "code": "def selection_sort(a):\n    n = len(a)\n    for i in range(n - 1):\n        min_index = i\n        for j in range(i + 1, n):\n            if a[j] < a[min_index]:\n                min_index = j\n        if min_index != i:\n            a[i], a[min_index] = a[min_index], a[i]\n    return a\n\n\nif __name__ == \"__main__\":\n    print(*selection_sort([5, 1, 4, 2]))\n",
         "usage": "调用 selection_sort(a)，a 是 list[int]；函数原地修改并返回同一个列表，空列表和单元素会直接返回。示例可直接运行。"
       }
-    }
+    },
+    "category": "排序",
+    "subcategory": "选择排序",
+    "level": "基础"
   },
   {
     "id": "insertion-sort",
@@ -272,7 +284,10 @@
         "code": "def insertion_sort(a):\n    for i in range(1, len(a)):\n        key = a[i]\n        j = i - 1\n        while j >= 0 and a[j] > key:\n            a[j + 1] = a[j]\n            j -= 1\n        a[j + 1] = key\n    return a\n\n\nif __name__ == \"__main__\":\n    print(*insertion_sort([5, 1, 4, 2]))\n",
         "usage": "调用 insertion_sort(a)，a 是 list[int]；函数原地修改并返回同一个列表，空列表和单元素会直接返回。示例可直接运行。"
       }
-    }
+    },
+    "category": "排序",
+    "subcategory": "插入排序",
+    "level": "基础"
   },
   {
     "id": "merge-sort",
@@ -299,7 +314,10 @@
         "code": "def merge_sort(a):\n    n = len(a)\n    tmp = [0] * n\n\n    def sort(left, right):\n        if right - left <= 1:\n            return\n        mid = (left + right) // 2\n        sort(left, mid)\n        sort(mid, right)\n        i, j, k = left, mid, left\n        while i < mid and j < right:\n            if a[i] <= a[j]:\n                tmp[k] = a[i]\n                i += 1\n            else:\n                tmp[k] = a[j]\n                j += 1\n            k += 1\n        while i < mid:\n            tmp[k] = a[i]\n            i += 1\n            k += 1\n        while j < right:\n            tmp[k] = a[j]\n            j += 1\n            k += 1\n        a[left:right] = tmp[left:right]\n\n    sort(0, n)\n    return a\n\n\nif __name__ == \"__main__\":\n    print(*merge_sort([5, 1, 4, 2]))\n",
         "usage": "调用 merge_sort(a)，a 是 list[int]；函数原地修改并返回同一个列表，空列表和单元素会直接返回。示例可直接运行。"
       }
-    }
+    },
+    "category": "排序",
+    "subcategory": "归并排序",
+    "level": "基础"
   },
   {
     "id": "quick-sort",
@@ -326,7 +344,10 @@
         "code": "def quick_sort(a, left, right):\n    if left >= right:\n        return\n    pivot = a[right]\n    i = left\n    for j in range(left, right):\n        if a[j] <= pivot:\n            a[i], a[j] = a[j], a[i]\n            i += 1\n    a[i], a[right] = a[right], a[i]\n    quick_sort(a, left, i - 1)\n    quick_sort(a, i + 1, right)\n\n\nif __name__ == \"__main__\":\n    a = [5, 1, 4, 2]\n    quick_sort(a, 0, len(a) - 1)\n    print(*a)\n",
         "usage": "调用 quick_sort(a, 0, len(a) - 1)；left/right 均为闭区间下标。空列表时 right = -1 会直接返回。函数原地修改 a，不返回新列表。示例可直接运行。"
       }
-    }
+    },
+    "category": "排序",
+    "subcategory": "交换排序",
+    "level": "基础"
   },
   {
     "id": "binary-search",
@@ -353,7 +374,10 @@
         "code": "def binary_search_index(a, target):\n    left = 0\n    right = len(a)\n    while left < right:\n        mid = left + (right - left) // 2\n        if a[mid] < target:\n            left = mid + 1\n        else:\n            right = mid\n    if left < len(a) and a[left] == target:\n        return left\n    return -1\n\n\nif __name__ == \"__main__\":\n    a = [1, 3, 5, 7, 9]\n    print(binary_search_index(a, 7), binary_search_index(a, 8))\n",
         "usage": "调用 binary_search_index(a, target)，要求 a 按非降序排好；返回 target 第一次出现的 0 基下标，找不到返回 -1。空列表也能安全调用。示例可直接运行。"
       }
-    }
+    },
+    "category": "查找",
+    "subcategory": "二分查找",
+    "level": "基础"
   },
   {
     "id": "prefix-sums",
@@ -379,7 +403,10 @@
         "code": "def build_prefix(a):\n    pref = [0] * (len(a) + 1)\n    for i, x in enumerate(a):\n        pref[i + 1] = pref[i] + x\n    return pref\n\n\ndef range_sum(pref, left, right):\n    return pref[right + 1] - pref[left]\n\n\nif __name__ == \"__main__\":\n    a = [5, 1, 4, 2, 3]\n    pref = build_prefix(a)\n    print(range_sum(pref, 1, 3))\n",
         "usage": "先调用 build_prefix(a) 得到长度为 len(a)+1 的前缀和列表，再用 range_sum(pref, left, right) 求闭区间 [left, right] 的元素和。示例查询 [1, 3] 输出 7。"
       }
-    }
+    },
+    "category": "基础技巧",
+    "subcategory": "前缀和",
+    "level": "基础"
   },
   {
     "id": "stack-queue",
@@ -407,7 +434,10 @@
         "code": "from collections import deque\n\n\ndef main():\n    stack = [1, 2, 3]\n    out = []\n    while stack:\n        out.append(stack.pop())\n    print(*out)\n\n    queue = deque([10, 20, 30])\n    out = []\n    while queue:\n        out.append(queue.popleft())\n    print(*out)\n\n\nif __name__ == \"__main__\":\n    main()\n",
         "usage": "list 当栈用 append() 入栈、pop() 出栈；deque 当队列用 append() 入队、popleft() 出队。不要用 list.pop(0) 当队列。示例可直接运行。"
       }
-    }
+    },
+    "category": "数据结构",
+    "subcategory": "线性结构",
+    "level": "入门"
   },
   {
     "id": "graph-search",
@@ -437,7 +467,10 @@
         "code": "from collections import deque\n\n\ndef dfs(start, graph):\n    seen = set()\n    order = []\n\n    def visit(u):\n        seen.add(u)\n        order.append(u)\n        for v in graph[u]:\n            if v not in seen:\n                visit(v)\n\n    visit(start)\n    return order\n\n\ndef bfs(start, graph):\n    seen = {start}\n    q = deque([start])\n    order = []\n    while q:\n        u = q.popleft()\n        order.append(u)\n        for v in graph[u]:\n            if v not in seen:\n                seen.add(v)\n                q.append(v)\n    return order\n\n\ndef main():\n    graph = [[] for _ in range(6)]\n\n    def add_edge(u, v):\n        graph[u].append(v)\n        graph[v].append(u)\n\n    add_edge(0, 1)\n    add_edge(0, 2)\n    add_edge(1, 3)\n    add_edge(4, 5)\n\n    print(*dfs(0, graph))\n    print(*bfs(0, graph))\n\n\nif __name__ == \"__main__\":\n    main()\n",
         "usage": "graph 是邻接表（list of list），dfs(start, graph) 和 bfs(start, graph) 返回访问次序列表；函数会自动建 seen。递归版 dfs 在顶点很多的链状图上可能触发 Python 递归深度限制，可改成显式栈。示例可直接运行。"
       }
-    }
+    },
+    "category": "图论",
+    "subcategory": "图的遍历",
+    "level": "基础"
   },
   {
     "id": "zero-one-knapsack",
@@ -466,7 +499,10 @@
         "code": "def knapsack_01(weights, values, capacity):\n    dp = [0] * (capacity + 1)\n    for w, v in zip(weights, values):\n        for j in range(capacity, w - 1, -1):\n            candidate = dp[j - w] + v\n            if candidate > dp[j]:\n                dp[j] = candidate\n    return dp[capacity]\n\n\nif __name__ == \"__main__\":\n    print(knapsack_01([2, 3, 4, 5], [3, 4, 5, 6], 5))\n",
         "usage": "调用 knapsack_01(weights, values, capacity)；weights 和 values 长度相同，dp 用一维列表，容量 j 必须从大到小遍历。返回 dp[capacity]。示例可直接运行。"
       }
-    }
+    },
+    "category": "动态规划",
+    "subcategory": "背包问题",
+    "level": "基础"
   },
   {
     "id": "dsu",
@@ -494,7 +530,10 @@
         "code": "class DSU:\n    def __init__(self, n):\n        self.parent = list(range(n))\n        self.size = [1] * n\n\n    def find(self, x):\n        while self.parent[x] != x:\n            self.parent[x] = self.parent[self.parent[x]]\n            x = self.parent[x]\n        return x\n\n    def unite(self, a, b):\n        a = self.find(a)\n        b = self.find(b)\n        if a == b:\n            return False\n        if self.size[a] < self.size[b]:\n            a, b = b, a\n        self.parent[b] = a\n        self.size[a] += self.size[b]\n        return True\n\n\nif __name__ == \"__main__\":\n    dsu = DSU(6)\n    dsu.unite(0, 1)\n    dsu.unite(1, 2)\n    dsu.unite(3, 4)\n    print(\"YES\" if dsu.find(0) == dsu.find(2) else \"NO\")\n    print(\"YES\" if dsu.find(0) == dsu.find(4) else \"NO\")\n",
         "usage": "构造 dsu = DSU(n)，元素编号 0..n-1；用 dsu.find(x) 查根、dsu.unite(a, b) 合并（返回是否合并了不同集合）。示例可直接运行。"
       }
-    }
+    },
+    "category": "数据结构",
+    "subcategory": "并查集",
+    "level": "进阶"
   },
   {
     "id": "kmp",
@@ -521,7 +560,10 @@
         "code": "def build_lps(pattern):\n    lps = [0] * len(pattern)\n    length = 0\n    i = 1\n    while i < len(pattern):\n        if pattern[i] == pattern[length]:\n            length += 1\n            lps[i] = length\n            i += 1\n        elif length > 0:\n            length = lps[length - 1]\n        else:\n            lps[i] = 0\n            i += 1\n    return lps\n\n\ndef kmp_search(text, pattern):\n    if not pattern:\n        return 0\n    lps = build_lps(pattern)\n    j = 0\n    for i, ch in enumerate(text):\n        while j > 0 and ch != pattern[j]:\n            j = lps[j - 1]\n        if ch == pattern[j]:\n            j += 1\n            if j == len(pattern):\n                return i - len(pattern) + 1\n    return -1\n\n\nif __name__ == \"__main__\":\n    print(kmp_search(\"abababacaba\", \"ababaca\"))\n",
         "usage": "调用 kmp_search(text, pattern)，返回 pattern 第一次出现的 0 基下标，找不到返回 -1，空模式串返回 0；build_lps(pattern) 单独返回前缀函数数组。示例可直接运行。"
       }
-    }
+    },
+    "category": "字符串",
+    "subcategory": "模式匹配",
+    "level": "进阶"
   },
   {
     "id": "standard-io",
@@ -552,7 +594,10 @@
         "code": "import sys\n\n\ndef main():\n    data = list(map(int, sys.stdin.buffer.read().split()))\n    if not data:\n        return\n    n = data[0]\n    a = data[1 : 1 + n]\n    print(sum(a))\n\n\nif __name__ == \"__main__\":\n    main()\n",
         "usage": "把示例保存为脚本，用输入 3 换行 1 2 3 运行，输出 6。sys.stdin.buffer.read().split() 按任意空白切分，对大量输入也较快；data[0] 是 n，data[1:1+n] 才是数组，不要把 n 也算进结果。"
       }
-    }
+    },
+    "category": "语法基础",
+    "subcategory": "输入输出",
+    "level": "入门"
   },
   {
     "id": "recursion",
@@ -579,7 +624,10 @@
         "code": "def factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\n\n\nif __name__ == \"__main__\":\n    print(factorial(5))\n",
         "usage": "调用 factorial(n) 返回 n!；示例输出 120。Python 整数不会溢出，但递归层数受默认深度限制（约 1000）；n 很大时应改为循环。示例可直接运行。"
       }
-    }
+    },
+    "category": "递归与树",
+    "subcategory": "递归基础",
+    "level": "入门"
   },
   {
     "id": "tree-traversal",
@@ -609,7 +657,10 @@
         "code": "def preorder(tree, index, out):\n    if index >= len(tree):\n        return\n    out.append(tree[index])\n    preorder(tree, index * 2 + 1, out)\n    preorder(tree, index * 2 + 2, out)\n\n\ndef inorder(tree, index, out):\n    if index >= len(tree):\n        return\n    inorder(tree, index * 2 + 1, out)\n    out.append(tree[index])\n    inorder(tree, index * 2 + 2, out)\n\n\ndef postorder(tree, index, out):\n    if index >= len(tree):\n        return\n    postorder(tree, index * 2 + 1, out)\n    postorder(tree, index * 2 + 2, out)\n    out.append(tree[index])\n\n\nif __name__ == \"__main__\":\n    tree = [1, 2, 3, 4, 5, 6, 7]\n    for order in (preorder, inorder, postorder):\n        out = []\n        order(tree, 0, out)\n        print(*out)\n",
         "usage": "示例用 list 表示完全二叉树，每个 order 函数把访问结果追加到 out；一般树结点可以改成带 left/right 属性的类。示例可直接运行。"
       }
-    }
+    },
+    "category": "递归与树",
+    "subcategory": "二叉树",
+    "level": "基础"
   },
   {
     "id": "greedy-activity",
@@ -637,7 +688,10 @@
         "code": "def max_activities(intervals):\n    intervals = sorted(intervals, key=lambda item: (item[1], item[0]))\n    count = 0\n    last_end = None\n    for start, end in intervals:\n        if last_end is None or start >= last_end:\n            count += 1\n            last_end = end\n    return count\n\n\nif __name__ == \"__main__\":\n    intervals = [\n        (1, 4), (3, 5), (0, 6), (5, 7), (3, 9), (5, 9),\n        (6, 10), (8, 11), (8, 12), (2, 14), (12, 16)\n    ]\n    print(max_activities(intervals))\n",
         "usage": "调用 max_activities(intervals)，每个区间是 (start, end)；函数按结束时间排序后贪心扫描，返回最多可选活动数。若不允许端点相接，把 start >= last_end 改成 start > last_end。示例可直接运行。"
       }
-    }
+    },
+    "category": "贪心",
+    "subcategory": "区间调度",
+    "level": "基础"
   },
   {
     "id": "dijkstra",
@@ -665,7 +719,10 @@
         "code": "import heapq\n\n\ndef dijkstra(n, graph, start):\n    inf = 10 ** 30\n    dist = [inf] * n\n    dist[start] = 0\n    pq = [(0, start)]\n    while pq:\n        d, u = heapq.heappop(pq)\n        if d != dist[u]:\n            continue\n        for v, w in graph[u]:\n            nd = d + w\n            if nd < dist[v]:\n                dist[v] = nd\n                heapq.heappush(pq, (nd, v))\n    return dist\n\n\ndef main():\n    n = 5\n    graph = [[] for _ in range(n)]\n\n    def add_edge(u, v, w):\n        graph[u].append((v, w))\n        graph[v].append((u, w))\n\n    add_edge(0, 1, 4)\n    add_edge(0, 2, 1)\n    add_edge(2, 1, 2)\n    add_edge(1, 3, 5)\n    add_edge(2, 3, 8)\n    add_edge(3, 4, 3)\n    add_edge(2, 4, 10)\n\n    print(*dijkstra(n, graph, 0))\n\n\nif __name__ == \"__main__\":\n    main()\n",
         "usage": "dijkstra(n, graph, start) 返回长度 n 的距离列表；graph[u] 的元素是 (v, w)。优先队列里存 (距离, 顶点)，弹出时用 if d != dist[u] 跳过过期项。示例从 0 出发输出 0 3 1 8 11。示例可直接运行。"
       }
-    }
+    },
+    "category": "图论",
+    "subcategory": "最短路径",
+    "level": "进阶"
   },
   {
     "id": "mst-kruskal",
@@ -692,7 +749,10 @@
         "code": "def kruskal(n, edges):\n    parent = list(range(n))\n    size = [1] * n\n\n    def find(x):\n        while parent[x] != x:\n            parent[x] = parent[parent[x]]\n            x = parent[x]\n        return x\n\n    total = 0\n    used = 0\n    for u, v, w in sorted(edges, key=lambda edge: edge[2]):\n        ru = find(u)\n        rv = find(v)\n        if ru == rv:\n            continue\n        if size[ru] < size[rv]:\n            ru, rv = rv, ru\n        parent[rv] = ru\n        size[ru] += size[rv]\n        total += w\n        used += 1\n        if used == n - 1:\n            break\n    return total\n\n\nif __name__ == \"__main__\":\n    edges = [(0, 1, 1), (1, 2, 2), (2, 3, 3), (0, 3, 10), (0, 2, 5), (1, 3, 7)]\n    print(kruskal(4, edges))\n",
         "usage": "调用 kruskal(n, edges)，edges 的每个元素是 (u, v, w)；返回加入生成树的边权总和。若图可能不连通，可让函数同时返回 used 并把 used < n-1 作为无生成树的标志。示例可直接运行。"
       }
-    }
+    },
+    "category": "图论",
+    "subcategory": "最小生成树",
+    "level": "进阶"
   },
   {
     "id": "topological-sort",
@@ -720,7 +780,10 @@
         "code": "from collections import deque\n\n\ndef topological_order(n, edges):\n    graph = [[] for _ in range(n)]\n    indegree = [0] * n\n    for u, v in edges:\n        graph[u].append(v)\n        indegree[v] += 1\n\n    q = deque(i for i in range(n) if indegree[i] == 0)\n    order = []\n    while q:\n        u = q.popleft()\n        order.append(u)\n        for v in graph[u]:\n            indegree[v] -= 1\n            if indegree[v] == 0:\n                q.append(v)\n    return order if len(order) == n else []\n\n\nif __name__ == \"__main__\":\n    edges = [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4), (2, 5)]\n    order = topological_order(6, edges)\n    print(*order) if order else print(\"CYCLE\")\n",
         "usage": "调用 topological_order(n, edges)，edges 中每条边是 (u, v)；返回一个拓扑序列表，若不存在（有环）返回空列表。示例可直接运行。"
       }
-    }
+    },
+    "category": "图论",
+    "subcategory": "拓扑排序",
+    "level": "基础"
   },
   {
     "id": "two-pointers",
@@ -747,7 +810,10 @@
         "code": "def two_sum(a, target):\n    left = 0\n    right = len(a) - 1\n    while left < right:\n        total = a[left] + a[right]\n        if total == target:\n            return left, right\n        if total < target:\n            left += 1\n        else:\n            right -= 1\n    return None\n\n\nif __name__ == \"__main__\":\n    result = two_sum([1, 2, 4, 7, 11], 13)\n    print(*result) if result is not None else print(-1)\n",
         "usage": "调用 two_sum(a, target)，要求 a 按非降序排好；找到返回 (left, right) 下标元组，找不到返回 None。示例输出 1 4。示例可直接运行。"
       }
-    }
+    },
+    "category": "基础技巧",
+    "subcategory": "双指针",
+    "level": "基础"
   },
   {
     "id": "bit-operations",
@@ -775,7 +841,10 @@
         "code": "def count_ones(x):\n    count = 0\n    while x:\n        x &= x - 1\n        count += 1\n    return count\n\n\nif __name__ == \"__main__\":\n    print(count_ones(13))\n",
         "usage": "调用 count_ones(x) 统计非负整数的二进制中 1 的个数；示例 count_ones(13) 输出 3。负数的位运算会涉及无限位符号表示，统计前应先确认范围或转成固定位数的无符号值。示例可直接运行。"
       }
-    }
+    },
+    "category": "基础技巧",
+    "subcategory": "位运算",
+    "level": "基础"
   },
   {
     "id": "sliding-window",
@@ -802,7 +871,10 @@
         "code": "def length_of_longest_substring(s):\n    last = {}\n    left = 0\n    best = 0\n    for right, ch in enumerate(s):\n        if ch in last and last[ch] >= left:\n            left = last[ch] + 1\n        last[ch] = right\n        best = max(best, right - left + 1)\n    return best\n\n\nif __name__ == \"__main__\":\n    print(length_of_longest_substring(\"abcabcbb\"))\n",
         "usage": "调用 length_of_longest_substring(s) 返回最长无重复字符子串的长度；last 是字符到最近下标的 dict。示例输出 3。示例可直接运行。"
       }
-    }
+    },
+    "category": "基础技巧",
+    "subcategory": "滑动窗口",
+    "level": "进阶"
   },
   {
     "id": "lcs",
@@ -829,6 +901,9 @@
         "code": "def lcs_length(a, b):\n    n = len(a)\n    m = len(b)\n    dp = [[0] * (m + 1) for _ in range(n + 1)]\n    for i in range(1, n + 1):\n        for j in range(1, m + 1):\n            if a[i - 1] == b[j - 1]:\n                dp[i][j] = dp[i - 1][j - 1] + 1\n            else:\n                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])\n    return dp[n][m]\n\n\nif __name__ == \"__main__\":\n    print(lcs_length(\"ABCBDAB\", \"BDCABA\"))\n",
         "usage": "调用 lcs_length(a, b) 返回 LCS 长度；a、b 可以是字符串或序列，dp 是 (n+1)×(m+1) 的二维列表。示例输出 4。示例可直接运行。"
       }
-    }
+    },
+    "category": "动态规划",
+    "subcategory": "序列 DP",
+    "level": "基础"
   }
 ]

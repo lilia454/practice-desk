@@ -1,16 +1,18 @@
 # 习算法 · Windows 本地判题工作台
 
-面向 C、C++、Python 学习者的 Windows 桌面刷题助手：看题、写代码、本地编译/运行/判题，卡住时可以调用 AI 获取提示；离线编程词典覆盖常用语法、数据结构和经典算法。当前为免费初版。
+面向 C、C++、Python 学习者的 Windows 桌面刷题助手：看题、写代码、本地编译/运行/判题，卡住时可以调用 AI 获取提示；离线编程词典覆盖常用语法、数据结构和经典算法。当前为免费 v0.2.0。
 
 ![界面预览](docs/ui-preview.png)
 
 ## 功能
 
 - **本地判题**：支持 C、C++、Python；先编译或语法检查，再逐个运行测试；可区分样例/题库测试与错误答案，失败时把输入带回调试区重跑。测试限制：单次运行 3 秒、256 MiB 内存、256 KiB 输出；编译最长 45 秒。
+- **IDE 风格界面**：深色工作台、题单侧栏、中央代码编辑器与输入/结果控制台，右侧“题目 / 词典”双面板；代码编辑器支持行号、语法高亮和当前行提示。
 - **内置题库**：3 道原创基础题，以及 CSES 1621《Distinct Numbers》的中文翻译题（1 个样例 + 8 个自写边界测试）。
-- **离线编程词典**：25 个词条 × C/C++/Python 三语言示例，支持中文别名搜索、按当前语言切换示例；冒泡排序和希尔排序另有“走一趟”演示。
+- **离线编程词典**：25 个词条 × C/C++/Python 三语言示例，带大类 / 子类 / 难度三级信息；可按分类和难度筛选，也支持中文别名搜索、按当前语言切换示例；冒泡排序和希尔排序另有“走一趟”演示。
 - **导入题库**：导入顶层为 JSON 数组的题库文件；每题包含 `id`、`title`、`statement`、`samples`、`tests`。`samples` 至少 1 个，`tests` 可选；每个测试对象仅含字符串字段 `input` 和 `output`。单文件最大 4 MiB、最多 500 题、每题最多 200 个测试。
 - **AI 提示**：支持 DeepSeek、OpenAI、OpenRouter 的 API Key。Key 只保留在本次运行的内存中，不写入设置；发送前提示会包含哪些题面、代码和运行结果。
+- **问题反馈**：顶栏「问题反馈」可生成不含 API Key 和代码的环境诊断信息，支持复制、保存到桌面；配置好 Issues 地址后可直接打开 GitHub Issues。
 - **本地草稿**：按题目和语言保存草稿与最近输入（Windows QSettings）。
 
 ## 快速开始
@@ -54,7 +56,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 python -m PyInstaller --noconfirm --clean AlgorithmStudy.spec
 ```
 
-输出为 `dist/AlgorithmStudy.exe`。资源文件 `dictionary.json`、`problems.json`、`cses/NOTICE.md` 由 `AlgorithmStudy.spec` 打入 EXE；图标在 `assets/algorithm_study.ico`。
+输出为 `dist/AlgorithmStudy.exe`。资源文件 `dictionary.json`、`problems.json`、`cses/NOTICE.md`、`feedback_url.txt` 由 `AlgorithmStudy.spec` 打入 EXE；图标在 `assets/algorithm_study.ico`。
 
 ### 打包自检
 
@@ -65,21 +67,24 @@ python -m PyInstaller --noconfirm --clean AlgorithmStudy.spec
 Get-Content -Encoding UTF8 "$env:TEMP\algorithm-study-selftest.txt"
 ```
 
-自检会验证词典条数（25）、题库（4 题）以及 Python/C/C++ 判题各 1 个用例；需要构建机上有对应工具链。
+自检会验证词典条数（25）、分类元数据、题库（4 题）以及 Python/C/C++ 判题各 1 个用例；需要构建机上有对应工具链。
 
 ## 离线词典内容
 
-| 类别 | 词条 |
+| 大类 | 子类 / 词条 |
 |---|---|
-| 排序 | 标准库排序（qsort / std::sort / list.sort）、冒泡排序、希尔排序、选择排序、插入排序、归并排序、快速排序 |
-| 基础算法与技巧 | 二分查找、前缀和、双指针（有序数组两数之和）、位运算（二进制中 1 的个数）、滑动窗口（最长无重复子串） |
-| 数据结构 | 栈与队列、并查集（路径压缩 + 按大小合并） |
-| 图与树 | 图的 DFS/BFS、拓扑排序、Dijkstra 最短路、Kruskal 最小生成树、二叉树前/中/后序遍历 |
-| 动态规划 | 0-1 背包、最长公共子序列（LCS） |
-| 字符串与递归 | KMP 字符串匹配、递归（阶乘） |
-| 入门必备 | 标准输入输出（读入 n 个整数） |
+| 排序 | 标准库 / 交换排序（冒泡、快速）/ 插入排序（插入、希尔）/ 选择排序 / 归并排序 |
+| 查找 | 二分查找 |
+| 基础技巧 | 前缀和、双指针、位运算、滑动窗口 |
+| 数据结构 | 线性结构（栈与队列）、并查集 |
+| 图论 | 图的遍历、拓扑排序、最短路径（Dijkstra）、最小生成树（Kruskal） |
+| 递归与树 | 递归基础、二叉树遍历 |
+| 动态规划 | 背包问题（0-1 背包）、序列 DP（LCS） |
+| 字符串 | 模式匹配（KMP） |
+| 贪心 | 区间调度（活动选择） |
+| 语法基础 | 标准输入输出 |
 
-所有示例都可以独立编译或运行；算法说明包含适用条件、复杂度和等价写法提示。词典与题库数据是纯 UTF-8 JSON，不依赖外部服务。
+词典共有 10 个大类、23 个分类组合，并带“入门 / 基础 / 进阶”难度标记。所有示例都可以独立编译或运行；算法说明包含适用条件、复杂度和等价写法提示。词典与题库数据是纯 UTF-8 JSON，不依赖外部服务。
 
 ## 仓库结构
 
@@ -94,6 +99,9 @@ problems.json               内置题库（4 题）
 cses/                       CSES 1621 独立题包、自写参考解、署名与许可说明
 assets/                     EXE 图标
 docs/                       README 截图
+.github/ISSUE_TEMPLATE/     问题反馈模板
+feedback_url.txt            在线反馈地址配置（未填写时使用复制/保存反馈文件）
+THIRD_PARTY_NOTICES.md      第三方组件与内容许可说明
 AlgorithmStudy.spec         PyInstaller 配置
 build.ps1 / requirements.txt
 ```
@@ -116,4 +124,6 @@ build.ps1 / requirements.txt
 
 ## 反馈
 
-欢迎通过 Issue 反馈做题、词典内容或界面问题；如果是编译/判题环境问题，请附上操作系统、语言工具链版本和对应题目的运行结果。
+应用顶栏提供「问题反馈」入口：填写问题描述后会生成环境诊断信息（版本、系统、当前题目、语言、最近判题结果、Python/编译器路径、AI 服务名；不包含 API Key 和用户代码），可以一键复制或保存到桌面。
+
+在线反馈使用 GitHub Issues。把仓库的 Issues 新建页地址写入 `feedback_url.txt` 的第一行非注释内容（或构建时节入该文件），对话框就会出现「打开 GitHub Issues」按钮，并自动复制报告到剪贴板。仓库也提供了 [问题反馈模板](.github/ISSUE_TEMPLATE/bug_report.yml)。如果是编译/判题环境问题，请附上操作系统、语言工具链版本和对应题目的运行结果。

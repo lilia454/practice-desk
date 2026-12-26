@@ -133,7 +133,10 @@ class Coach(QObject):
                 save_button.setEnabled(False)
                 return
             if ambiguous:
-                status.setText(f"这种格式由多家共用。仅当密钥来自 {urlsplit(service.base).hostname} 时保存。")
+                if service.name == "DeepSeek":
+                    status.setText("已按 DeepSeek 的密钥格式识别；只有来自 api.deepseek.com 的密钥会通过验证。点击右侧按钮确认使用。")
+                else:
+                    status.setText(f"这种格式由多家共用。仅当密钥来自 {urlsplit(service.base).hostname} 时保存。")
                 save_button.setText(f"按 {service.name} 使用")
             else:
                 status.setText(f"已识别 {service.name}，获取提示时自动选择模型。")
@@ -163,7 +166,8 @@ class Coach(QObject):
         dialog.setWindowTitle("AI 解题提示")
         dialog.resize(640, 470)
         layout = QVBoxLayout(dialog)
-        source = w.statement if w.desk.currentWidget() is w.statement else w.editor
+        candidates = [w.statement, w.editor] if getattr(w, "last_selection_source", None) == "statement" else [w.editor, w.statement]
+        source = next((widget for widget in candidates if widget.textCursor().hasSelection()), w.editor)
         quote = source.textCursor().selectedText().replace("\u2029", "\n")
         evidence = w.result_title.text() + "\n" + w.result.toPlainText()
         details = {"题面": w.bank[w.pid]["statement"], "语言": w.language.currentText(),

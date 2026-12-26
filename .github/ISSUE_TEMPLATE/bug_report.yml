@@ -1,0 +1,43 @@
+name: 问题反馈
+description: 报告 Bug、判题结果异常、词典内容错误或界面问题
+title: "[问题] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！应用顶部的「问题反馈」按钮可以生成并复制环境信息，请把它粘贴到下方。
+        提交前请不要包含 API Key 或你不想公开的代码。
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 你做了什么？期望看到什么，实际看到了什么？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开“……”
+        2. 选择语言 / 题目“……”
+        3. 点击“运行/提交”
+        4. 出现……
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 环境与诊断信息
+      description: 可粘贴应用「问题反馈」生成的报告；至少请写明系统版本、软件版本和语言工具链版本。
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充材料
+      description: 相关报错文本、最小复现代码、截图等（选填）。
+      render: text

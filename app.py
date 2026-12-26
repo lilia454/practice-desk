@@ -1,21 +1,28 @@
 import json
+import os
+import platform
+import shutil
 import sys
+from datetime import datetime
 from pathlib import Path
+
 from practice import Practice
 from coach import Coach
 from design import CodeEditor, STYLE, icon, set_palette
 
-from PySide6.QtCore import QSettings, Qt, QTimer, QSize
-from PySide6.QtGui import QAction, QFont, QKeySequence
+from PySide6.QtCore import QSettings, QStandardPaths, Qt, QTimer, QSize, QUrl
+from PySide6.QtGui import QAction, QDesktopServices, QFont, QKeySequence
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QPushButton,
-    QScrollArea, QSplitter, QTabWidget, QToolButton, QVBoxLayout, QWidget,
+    QApplication, QComboBox, QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
+    QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
+    QScrollArea, QSplitter, QTabWidget, QVBoxLayout, QWidget,
 )
 
 
 LANGUAGES = {"C++": "cpp", "C": "c", "Python": "python"}
 CONTENT = Path(__file__).with_name("dictionary.json")
+FEEDBACK_URL_FILE = Path(__file__).with_name("feedback_url.txt")
+APP_VERSION = "0.2.0"
 MONO = QFont("Cascadia Mono", 11)
 
 
@@ -43,6 +50,25 @@ def walkthrough_text(passes):
     return "\n\n".join(paragraphs)
 
 
+def configured_feedback_url():
+    env_url = os.environ.get("ALGORITHM_STUDY_FEEDBACK_URL", "").strip()
+    if env_url:
+        return env_url
+    candidates = []
+    if getattr(sys, "frozen", False):
+        candidates.append(Path(sys.executable).with_name("feedback_url.txt"))
+    candidates.append(FEEDBACK_URL_FILE)
+    for path in candidates:
+        try:
+            for line in path.read_text(encoding="utf-8-sig").splitlines():
+                line = line.strip()
+                if line and not line.startswith("#"):
+                    return line
+        except OSError:
+            continue
+    return ""
+
+
 class Bench(QMainWindow, Practice):
     def __init__(self, entries):
         super().__init__()
@@ -53,79 +79,105 @@ class Bench(QMainWindow, Practice):
         self.lang = self.settings.value("language", "cpp")
         if self.lang not in LANGUAGES.values():
             self.lang = "cpp"
+        self.last_selection_source = None
         self.setWindowTitle("习算法 · 本地判题工作台")
-        self.resize(1200, 770)
-        self.setMinimumSize(780, 560)
-        self.setWindowIcon(icon("code", "#1a706e", 32))
+        self.resize(1380, 860)
+        self.setMinimumSize(1024, 640)
+        self.setWindowIcon(icon("code", "#5fe2c4", 32))
+
         base = QWidget(objectName="base")
         self.setCentralWidget(base)
-        frame = QHBoxLayout(base)
-        frame.setContentsMargins(0, 0, 0, 0)
-        frame.setSpacing(0)
-        self.rail = QFrame(objectName="rail")
-        self.rail.setFixedWidth(208)
-        rail = QVBoxLayout(self.rail)
-        rail.setContentsMargins(14, 24, 14, 18)
-        rail.setSpacing(8)
-        brand = QHBoxLayout()
-        mark = QLabel(objectName="brandMark")
-        mark.setFixedSize(36, 36)
-        mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        mark.setPixmap(icon("code", "#194d44").pixmap(QSize(24, 24)))
-        brand.addWidget(mark)
-        brand.addWidget(label("习算法", "brand"))
-        brand.addStretch()
-        rail.addLayout(brand)
-        rail.addSpacing(25)
-        rail.addWidget(label("练习题库", "railTitle"))
-        self.navigation = QListWidget(objectName="navigation")
-        self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.navigation.setTextElideMode(Qt.TextElideMode.ElideRight)
-        rail.addWidget(self.navigation, 1)
+        root = QVBoxLayout(base)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
         self.import_action = QAction("导入 JSON 题库…", self)
         self.import_action.triggered.connect(self.import_bank)
         self.assist = QAction("启用学习辅助词典", self, checkable=True)
         self.assist.setChecked(self.settings.value("dictionary", False, type=bool))
-        for title, glyph, action in (("导入题库", "import", self.import_action.trigger),
-                                    ("设置", "settings", self.preferences)):
-            btn = QPushButton(icon(glyph), title, objectName="railAction")
-            btn.clicked.connect(action)
-            rail.addWidget(btn)
-            if glyph == "import":
-                self.import_action.changed.connect(lambda button=btn: button.setEnabled(self.import_action.isEnabled()))
-        frame.addWidget(self.rail)
+
+        topbar = QFrame(objectName="topbar")
+        topbar.setFixedHeight(56)
+        tb = QHBoxLayout(topbar)
+        tb.setContentsMargins(18, 0, 18, 0)
+        tb.setSpacing(10)
+        mark = QLabel(objectName="brandMark")
+        mark.setFixedSize(32, 32)
+        mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        mark.setPixmap(icon("code", "#0a1119", 32).pixmap(QSize(20, 20)))
+        tb.addWidget(mark)
+        tb.addWidget(label("习算法", "appBrand"))
+        tb.addWidget(label("本地判题 · 编程词典", "appSub"))
+        tb.addStretch()
+        self.top_import = QPushButton(icon("import", "#9fb8d1", 18), "导入题库", objectName="topAction")
+        self.top_import.setToolTip("导入 JSON 题库")
+        self.top_import.clicked.connect(self.import_action.trigger)
+        self.import_action.changed.connect(lambda: self.top_import.setEnabled(self.import_action.isEnabled()))
+        tb.addWidget(self.top_import)
+        feedback = QPushButton(icon("feedback", "#9fb8d1", 18), "问题反馈", objectName="topAction")
+        feedback.setToolTip("复制或保存反馈信息")
+        feedback.clicked.connect(self.show_feedback)
+        tb.addWidget(feedback)
+        settings_btn = QPushButton(icon("settings", "#9fb8d1", 18), "设置", objectName="topAction")
+        settings_btn.clicked.connect(self.preferences)
+        tb.addWidget(settings_btn)
+        root.addWidget(topbar)
+
+        body = QWidget()
+        body_row = QHBoxLayout(body)
+        body_row.setContentsMargins(12, 12, 12, 12)
+        body_row.setSpacing(12)
+        root.addWidget(body, 1)
+
+        self.rail = QFrame(objectName="rail")
+        self.rail.setFixedWidth(214)
+        rail = QVBoxLayout(self.rail)
+        rail.setContentsMargins(12, 16, 12, 12)
+        rail.setSpacing(8)
+        rail_title_row = QHBoxLayout()
+        rail_title_row.addWidget(label("练习题库", "railTitle"))
+        rail_title_row.addStretch()
+        self.rail_count = label("", "railCount")
+        rail_title_row.addWidget(self.rail_count)
+        rail.addLayout(rail_title_row)
+        self.navigation = QListWidget(objectName="navigation")
+        self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.navigation.setTextElideMode(Qt.TextElideMode.ElideRight)
+        rail.addWidget(self.navigation, 1)
+        rail.addWidget(label("选一道题，从读题到通过", "hint"))
+        body_row.addWidget(self.rail)
+
         surface = QWidget()
         page = QVBoxLayout(surface)
-        page.setContentsMargins(20, 15, 20, 14)
+        page.setContentsMargins(0, 0, 0, 0)
         page.setSpacing(10)
-        frame.addWidget(surface, 1)
+        body_row.addWidget(surface, 1)
+
         self.compact = QWidget()
         compact_row = QHBoxLayout(self.compact)
         compact_row.setContentsMargins(0, 0, 0, 0)
+        compact_row.setSpacing(8)
         self.make_picker(compact_row)
         compact_row.addStretch()
-        compact_import = QPushButton("导入题库")
-        compact_import.clicked.connect(self.import_action.trigger)
-        self.import_action.changed.connect(lambda: compact_import.setEnabled(self.import_action.isEnabled()))
-        compact_row.addWidget(compact_import)
-        compact_settings = QPushButton("设置")
-        compact_settings.clicked.connect(self.preferences)
-        compact_row.addWidget(compact_settings)
         page.addWidget(self.compact)
-        self.title = label("", "heading")
-        page.addWidget(self.title)
-        self.summary = label("", "summary")
-        page.addWidget(self.summary)
+
         self.split = QSplitter()
         page.addWidget(self.split, 1)
+
         left = QFrame(objectName="card")
+        left.setMinimumWidth(470)
         main = QVBoxLayout(left)
-        main.setContentsMargins(13, 9, 13, 12)
-        main.setSpacing(9)
+        main.setContentsMargins(14, 12, 14, 12)
+        main.setSpacing(8)
+        self.title = label("", "heading")
+        main.addWidget(self.title)
+        self.summary = label("", "summary")
+        main.addWidget(self.summary)
         self.language = QComboBox()
         for title, key in LANGUAGES.items():
             self.language.addItem(title, key)
         self.language.setCurrentIndex(self.language.findData(self.lang))
+        self.language.setToolTip("当前提交语言")
         self.editor = CodeEditor()
         self.editor.setFont(MONO)
         self.editor.setPlaceholderText("写一个从标准输入读取数据的完整程序…")
@@ -133,10 +185,11 @@ class Bench(QMainWindow, Practice):
         self.editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.make_workbench(main)
         footer = QHBoxLayout()
+        footer.setSpacing(8)
         self.status = label("草稿保存在本机", "hint")
         footer.addWidget(self.status)
         footer.addStretch()
-        ask = QPushButton(icon("spark", "#69548f"), "AI 提示", objectName="coach")
+        ask = QPushButton(icon("spark", "#d8cbff", 16), "AI 提示", objectName="coach")
         ask.clicked.connect(self.coach.ask)
         footer.addWidget(ask)
         self.lookup = QPushButton("查词典")
@@ -146,62 +199,137 @@ class Bench(QMainWindow, Practice):
         self.split.addWidget(left)
 
         self.panel = QFrame(objectName="card")
+        self.panel.setMinimumWidth(390)
         side = QVBoxLayout(self.panel)
-        side.setContentsMargins(17, 18, 17, 14)
-        side.addWidget(label("编程词典", "heading"))
+        side.setContentsMargins(0, 0, 0, 0)
+        side.setSpacing(0)
+        self.side_tabs = QTabWidget(objectName="sideTabs")
+
+        problem_page = QWidget()
+        problem_layout = QVBoxLayout(problem_page)
+        problem_layout.setContentsMargins(12, 10, 12, 12)
+        problem_layout.setSpacing(6)
+        problem_layout.addWidget(label("题目描述", "section"))
+        self.statement = QPlainTextEdit(readOnly=True)
+        self.statement.setObjectName("reading")
+        problem_layout.addWidget(self.statement, 1)
+        self.side_tabs.addTab(problem_page, "题目")
+
+        dictionary_page = QWidget()
+        dictionary_layout = QVBoxLayout(dictionary_page)
+        dictionary_layout.setContentsMargins(12, 10, 12, 12)
+        dictionary_layout.setSpacing(8)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("搜写法、函数名，或“从小到大排”")
+        self.search.setPlaceholderText("搜索词条、别名、函数名或考点…")
         self.search.setClearButtonEnabled(True)
-        side.addWidget(self.search)
+        dictionary_layout.addWidget(self.search)
+        filter_row = QHBoxLayout()
+        filter_row.setSpacing(8)
+        self.category_filter = QComboBox()
+        self.category_filter.setToolTip("按大类 / 子类筛选词条")
+        self.level_filter = QComboBox()
+        self.level_filter.setToolTip("按难度筛选词条")
+        self.category_filter.setMinimumWidth(180)
+        filter_row.addWidget(self.category_filter, 1)
+        filter_row.addWidget(self.level_filter)
+        dictionary_layout.addLayout(filter_row)
         self.listing = QListWidget()
-        self.listing.setMaximumHeight(110)
-        side.addWidget(self.listing)
+        self.listing.setMaximumHeight(150)
+        self.listing.setMinimumHeight(96)
+        dictionary_layout.addWidget(self.listing)
+        self.entry_meta = label("", "meta")
+        dictionary_layout.addWidget(self.entry_meta)
+
         self.tabs = QTabWidget()
         info = QScrollArea()
         info.setWidgetResizable(True)
-        self.description = label("")
+        info.setFrameShape(QFrame.Shape.NoFrame)
+        self.description = label("", "dictText")
         self.description.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.description.setMargin(10)
+        self.description.setMargin(8)
         info.setWidget(self.description)
         self.tabs.addTab(info, "要点与用法")
         code_page = QWidget()
         code_layout = QVBoxLayout(code_page)
+        code_layout.setContentsMargins(0, 6, 0, 0)
+        code_layout.setSpacing(8)
         self.example = QPlainTextEdit(readOnly=True)
+        self.example.setObjectName("exampleCode")
         self.example.setFont(MONO)
-        code_layout.addWidget(self.example)
+        self.example.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        code_layout.addWidget(self.example, 1)
         self.copy = QPushButton("复制当前语言的示例")
         self.copy.clicked.connect(lambda: QApplication.clipboard().setText(self.example.toPlainText()))
         code_layout.addWidget(self.copy)
         self.tabs.addTab(code_page, "经典写法")
         self.trace = QPlainTextEdit(readOnly=True)
+        self.trace.setObjectName("reading")
+        self.trace.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.tabs.addTab(self.trace, "走一趟")
-        side.addWidget(self.tabs, 1)
+        dictionary_layout.addWidget(self.tabs, 1)
+        self.side_tabs.addTab(dictionary_page, "词典")
+        side.addWidget(self.side_tabs)
         self.split.addWidget(self.panel)
-        self.split.setSizes([630, 440])
+        self.split.setSizes([720, 460])
         self.split.setChildrenCollapsible(False)
+
         self.timer = QTimer(self, singleShot=True, interval=350)
         self.timer.timeout.connect(self.save)
         self.editor.textChanged.connect(self.dirty)
         self.language.currentIndexChanged.connect(self.switch_language)
         self.search.textChanged.connect(self.filter_entries)
+        self.category_filter.currentIndexChanged.connect(self.filter_entries)
+        self.level_filter.currentIndexChanged.connect(self.filter_entries)
         self.listing.currentRowChanged.connect(self.render)
         self.assist.toggled.connect(self.toggle_dictionary)
+        self.editor.selectionChanged.connect(lambda: self.note_selection("editor"))
+        self.statement.selectionChanged.connect(lambda: self.note_selection("statement"))
         shortcut = QAction("查词典", self)
         shortcut.setShortcut(QKeySequence("Ctrl+Shift+D"))
         shortcut.triggered.connect(self.lookup_selection)
         self.addAction(shortcut)
+        self._fill_dictionary_filters()
         self.toggle_dictionary(self.assist.isChecked())
         self.filter_entries()
         self.restore_task()
         self.picker.currentIndexChanged.connect(self.switch_problem)
         self.navigation.currentRowChanged.connect(self.picker.setCurrentIndex)
         self.picker.currentIndexChanged.connect(self.navigation.setCurrentRow)
+        self.fit_navigation()
+
+    def fill_picker(self):
+        Practice.fill_picker(self)
+        if hasattr(self, "rail_count"):
+            self.rail_count.setText(f"{self.picker.count()} 题")
+
+    def _fill_dictionary_filters(self):
+        self.category_filter.clear()
+        self.category_filter.addItem("全部分类", None)
+        order = ["排序", "查找", "基础技巧", "数据结构", "图论", "递归与树", "动态规划", "字符串", "贪心", "语法基础"]
+        pairs = []
+        for entry in self.entries:
+            pair = (entry.get("category", "未分类"), entry.get("subcategory", ""))
+            if pair not in pairs:
+                pairs.append(pair)
+        pairs.sort(key=lambda pair: (order.index(pair[0]) if pair[0] in order else len(order), pair[1]))
+        for category, subcategory in pairs:
+            key = category + "\t" + subcategory
+            self.category_filter.addItem(f"{category} · {subcategory}" if subcategory else category, key)
+        self.level_filter.clear()
+        self.level_filter.addItem("全部难度", None)
+        for level in ("入门", "基础", "进阶"):
+            self.level_filter.addItem(level, level)
+
+    def note_selection(self, source):
+        widget = self.editor if source == "editor" else self.statement
+        if widget.textCursor().hasSelection():
+            self.last_selection_source = source
 
     def preferences(self):
         self.coach.configure(preferences=True)
 
     def fit_navigation(self):
-        wide = self.width() >= (1310 if self.assist.isChecked() else 990)
+        wide = self.width() >= 1120
         self.rail.setVisible(wide)
         self.compact.setVisible(not wide)
 
@@ -230,27 +358,44 @@ class Bench(QMainWindow, Practice):
 
     def toggle_dictionary(self, enabled):
         self.settings.setValue("dictionary", enabled)
-        self.panel.setVisible(enabled)
+        self.side_tabs.setTabEnabled(1, enabled)
         self.lookup.setVisible(enabled)
-        self.fit_navigation()
+        if not enabled and self.side_tabs.currentIndex() == 1:
+            self.side_tabs.setCurrentIndex(0)
 
     def lookup_selection(self):
         if not self.assist.isChecked():
-            return
-        selected = self.editor.textCursor().selectedText().strip()
+            self.assist.setChecked(True)
+        candidates = [self.statement, self.editor] if self.last_selection_source == "statement" else [self.editor, self.statement]
+        selected = ""
+        for widget in candidates:
+            text = widget.textCursor().selectedText().strip()
+            if text:
+                selected = text
+                break
         if selected:
             self.search.setText(selected)
+        self.side_tabs.setCurrentIndex(1)
         self.search.setFocus()
         self.search.selectAll()
 
-    def filter_entries(self):
+    def filter_entries(self, *_):
         term = self.search.text().strip().casefold()
+        category = self.category_filter.currentData()
+        level = self.level_filter.currentData()
         old = self.listing.currentItem()
         old_title = old.text() if old else ""
         self.listing.clear()
         self.filtered = []
         for entry in self.entries:
-            words = [entry["title"], *entry["aliases"], entry["examples"][self.lang]["code"]]
+            if category is not None and f"{entry.get('category', '未分类')}\t{entry.get('subcategory', '')}" != category:
+                continue
+            if level is not None and entry.get("level") != level:
+                continue
+            words = [
+                entry["title"], *entry["aliases"], entry["examples"][self.lang]["code"],
+                entry.get("category", ""), entry.get("subcategory", ""), entry.get("level", ""),
+            ]
             if any(term in word.casefold() for word in words):
                 self.filtered.append(entry)
                 self.listing.addItem(entry["title"])
@@ -262,20 +407,142 @@ class Bench(QMainWindow, Practice):
 
     def render(self, row):
         if row < 0:
-            self.description.setText("没有找到词条。可以试试“冒泡”“希尔”或“排序”。")
+            self.description.setText("没有找到词条。试试调整分类、难度或搜索词。")
             self.example.clear()
             self.trace.clear()
             self.copy.setEnabled(False)
+            self.entry_meta.setText("")
             self.tabs.setCurrentIndex(0)
             self.tabs.setTabEnabled(2, False)
             return
         entry = self.filtered[row]
         sample = entry["examples"][self.lang]
+        self.entry_meta.setText(" / ".join(part for part in (
+            entry.get("category", ""), entry.get("subcategory", ""), entry.get("level", ""),
+        ) if part))
         self.description.setText(sample["usage"] + "\n\n" + entry["explanation"])
         self.example.setPlainText(sample["code"])
         self.copy.setEnabled(True)
         self.trace.setPlainText(walkthrough_text(entry.get("walkthrough", [])))
-        self.tabs.setTabEnabled(2, bool(entry.get("walkthrough")))
+        has_walkthrough = bool(entry.get("walkthrough"))
+        if not has_walkthrough and self.tabs.currentIndex() == 2:
+            self.tabs.setCurrentIndex(0)
+        self.tabs.setTabEnabled(2, has_walkthrough)
+
+    def build_feedback_report(self, description=""):
+        from judge import msvc
+
+        gcc = shutil.which("gcc.exe") or shutil.which("gcc")
+        gpp = shutil.which("g++.exe") or shutil.which("g++")
+        if not gcc or not gpp:
+            try:
+                cl, _ = msvc()
+            except Exception:
+                cl = None
+            gcc = gcc or cl or "未找到"
+            gpp = gpp or cl or "未找到"
+        python = shutil.which("python.exe") or shutil.which("python") or shutil.which("py.exe") or "未找到"
+        service = self.coach.service.name if self.coach.service else "未配置"
+        lines = [
+            "习算法问题反馈",
+            f"版本：{APP_VERSION}",
+            f"时间：{datetime.now():%Y-%m-%d %H:%M:%S}",
+            f"系统：{platform.platform()}",
+            f"当前题目：{self.bank[self.pid]['title']} ({self.pid})",
+            f"当前语言：{self.lang}",
+            f"最近判题：{self.result_title.text()}",
+            f"Python 判题器：{python}",
+            f"C 编译器：{gcc}",
+            f"C++ 编译器：{gpp}",
+            f"AI 服务：{service}（API Key 不包含在本报告中）",
+            "",
+            "问题描述：",
+            description.strip() or "（请填写：你做了什么、期望结果、实际结果）",
+            "",
+            "复现步骤：",
+            "1. ",
+            "2. ",
+            "3. ",
+            "",
+            "补充信息（可手动粘贴报错文本或截图）：",
+            "",
+        ]
+        return "\n".join(lines)
+
+    def show_feedback(self):
+        url = configured_feedback_url()
+        dialog = QDialog(self)
+        dialog.setWindowTitle("问题反馈")
+        dialog.setMinimumWidth(660)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(20, 18, 20, 16)
+        layout.setSpacing(8)
+        layout.addWidget(label("问题反馈", "heading"))
+        note = "描述问题后可复制或保存反馈信息；报告不包含 API Key 和你的代码。"
+        if url:
+            note += " 也可以打开 GitHub Issues，报告会自动复制到剪贴板。"
+        else:
+            note += " 当前未配置在线 Issues 地址，可把文件发给维护者。"
+        layout.addWidget(label(note, "hint"))
+        layout.addWidget(label("问题描述", "section"))
+        text = QPlainTextEdit()
+        text.setPlaceholderText("请描述遇到的问题、期望结果，以及如何复现…")
+        text.setMinimumHeight(84)
+        text.setMaximumHeight(120)
+        layout.addWidget(text)
+        layout.addWidget(label("反馈信息", "section"))
+        report = QPlainTextEdit(readOnly=True)
+        report.setObjectName("reading")
+        layout.addWidget(report, 1)
+        buttons = QHBoxLayout()
+        buttons.setSpacing(8)
+        if url:
+            issues = QPushButton("打开 GitHub Issues", objectName="submit")
+            buttons.addWidget(issues)
+        buttons.addStretch()
+        copy = QPushButton("复制反馈信息")
+        save = QPushButton("保存到桌面")
+        close = QPushButton("关闭")
+        buttons.addWidget(copy)
+        buttons.addWidget(save)
+        buttons.addWidget(close)
+        layout.addLayout(buttons)
+
+        def refresh():
+            report.setPlainText(self.build_feedback_report(text.toPlainText()))
+
+        text.textChanged.connect(refresh)
+        refresh()
+
+        def copy_report():
+            QApplication.clipboard().setText(report.toPlainText())
+            copy.setText("已复制")
+            QTimer.singleShot(1500, lambda: copy.setText("复制反馈信息"))
+
+        def save_report():
+            folder = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation) or str(Path.home())
+            directory = Path(folder)
+            directory.mkdir(parents=True, exist_ok=True)
+            target = directory / f"习算法-问题反馈-{datetime.now():%Y%m%d-%H%M%S}.txt"
+            try:
+                target.write_text(report.toPlainText(), encoding="utf-8")
+            except OSError as error:
+                QMessageBox.warning(dialog, "保存失败", str(error))
+                return
+            QMessageBox.information(dialog, "已保存", f"反馈文件已保存到：\n{target}")
+
+        def open_issue():
+            QApplication.clipboard().setText(report.toPlainText())
+            QDesktopServices.openUrl(QUrl(url))
+            copy.setText("已复制到剪贴板")
+
+        copy.clicked.connect(copy_report)
+        save.clicked.connect(save_report)
+        close.clicked.connect(dialog.accept)
+        if url:
+            issues.clicked.connect(open_issue)
+        text.setFocus()
+        dialog.exec()
 
     def closeEvent(self, event):
         if self.worker:
@@ -299,6 +566,9 @@ def run_self_test(report_path):
         entries = json.loads(CONTENT.read_text(encoding="utf-8-sig"))
         bank = load_bank(Path(__file__).with_name("problems.json").read_text(encoding="utf-8-sig"))
         checks.append(("dictionary_entries", len(entries) == 25, str(len(entries))))
+        missing_meta = [entry["id"] for entry in entries if not all(
+            isinstance(entry.get(field), str) and entry.get(field) for field in ("category", "subcategory", "level"))]
+        checks.append(("dictionary_categories", not missing_meta, "25 classified" if not missing_meta else ",".join(missing_meta)))
         ids = [row["id"] for row in bank]
         expected_ids = ["sort", "first", "distinct", "cses-1621-distinct-numbers"]
         checks.append(("problems", ids == expected_ids, ",".join(ids)))

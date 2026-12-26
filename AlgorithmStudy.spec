@@ -5,7 +5,7 @@ a = Analysis(
     ['app.py'],
     pathex=[],
     binaries=[],
-    datas=[('dictionary.json', '.'), ('problems.json', '.'), ('cses/NOTICE.md', '.')],
+    datas=[('dictionary.json', '.'), ('problems.json', '.'), ('cses/NOTICE.md', '.'), ('feedback_url.txt', '.')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

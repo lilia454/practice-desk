@@ -2,9 +2,9 @@ import re
 from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QColor, QFont, QIcon, QPainter, QPainterPath, QPalette, QPen, QPixmap,
-    QSyntaxHighlighter, QTextCharFormat,
+    QSyntaxHighlighter, QTextCharFormat, QTextFormat,
 )
-from PySide6.QtWidgets import QCheckBox, QPlainTextEdit, QWidget
+from PySide6.QtWidgets import QCheckBox, QPlainTextEdit, QTextEdit, QWidget
 
 
 def icon(name, color="#a6b9d1", size=22):
@@ -18,6 +18,7 @@ def icon(name, color="#a6b9d1", size=22):
         "play": [[(7,4),(20,12),(7,20),(7,4)]],
         "check": [[(3,12),(9,18),(21,5)]],
         "spark": [[(12,3),(14.6,9.4),(21,12),(14.6,14.6),(12,21),(9.4,14.6),(3,12),(9.4,9.4),(12,3)]],
+        "feedback": [[(4,5),(20,5),(20,16),(10,16),(6,21),(6,16),(4,16),(4,5)]],
     }
     pix = QPixmap(size * 2, size * 2)
     pix.fill(Qt.GlobalColor.transparent)
@@ -43,10 +44,11 @@ def icon(name, color="#a6b9d1", size=22):
 def set_palette(app):
     palette = QPalette()
     for name, value in {
-        "Window":"#eff3f8", "WindowText":"#344866", "Base":"#ffffff", "AlternateBase":"#edf2f8",
-        "Text":"#354967", "Button":"#f7f9fc", "ButtonText":"#334865",
-        "Highlight":"#245cb0", "HighlightedText":"#ffffff", "PlaceholderText":"#687a90",
-        "ToolTipBase":"#24354c", "ToolTipText":"#ffffff",
+        "Window":"#0a1018", "WindowText":"#dce7f3", "Base":"#0e1723", "AlternateBase":"#132132",
+        "Text":"#dce7f3", "Button":"#142233", "ButtonText":"#d6e2ef",
+        "Highlight":"#1f6f69", "HighlightedText":"#ffffff", "PlaceholderText":"#6d8299",
+        "ToolTipBase":"#1b2a3c", "ToolTipText":"#e6eef8", "Link":"#6fc8ff",
+        "BrightText":"#ffffff",
     }.items():
         palette.setColor(getattr(QPalette.ColorRole, name), QColor(value))
     app.setPalette(palette)
@@ -61,7 +63,7 @@ class CodeColors(QSyntaxHighlighter):
     def __init__(self, doc):
         super().__init__(doc)
         self.formats = {}
-        for key, color in {"comment":"#9cacbd","string":"#b9de9a","keyword":"#c7abff","number":"#ffc18d","directive":"#84d4ed","call":"#8ec8ff"}.items():
+        for key, color in {"comment":"#70859d", "string":"#a8dfa8", "keyword":"#c7a7ff", "number":"#ffbe86", "directive":"#82d2eb", "call":"#86c5ff"}.items():
             fmt = QTextCharFormat()
             fmt.setForeground(QColor(color))
             self.formats[key] = fmt
@@ -93,15 +95,15 @@ class Switch(QCheckBox):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         center = self.height() / 2
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor("#19736e" if self.isChecked() else "#7a8da4"))
+        painter.setBrush(QColor("#2bbfa5" if self.isChecked() else "#4e6279"))
         painter.drawRoundedRect(QRectF(2, center-9, 36, 18), 9, 9)
-        painter.setBrush(QColor("#ffffff"))
+        painter.setBrush(QColor("#f5fbff"))
         painter.drawEllipse(QRectF(22 if self.isChecked() else 5, center-6.5, 13, 13))
-        painter.setPen(QColor("#344866"))
+        painter.setPen(QColor("#d5e2ef"))
         painter.drawText(self.rect().adjusted(49,0,0,0), Qt.AlignmentFlag.AlignVCenter, self.text())
         if self.hasFocus():
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QPen(QColor("#3067a3"), 1, Qt.PenStyle.DotLine))
+            painter.setPen(QPen(QColor("#5ab0ff"), 1, Qt.PenStyle.DotLine))
             painter.drawRoundedRect(self.rect().adjusted(0,0,-1,-1),4,4)
         painter.end()
 
@@ -120,7 +122,7 @@ class Gutter(QWidget):
     def paintEvent(self, event):
         editor = self.editor
         p = QPainter(self)
-        p.fillRect(event.rect(), QColor("#192538"))
+        p.fillRect(event.rect(), QColor("#0c1520"))
         p.setFont(editor.font())
         block = editor.firstVisibleBlock()
         while block.isValid():
@@ -129,7 +131,7 @@ class Gutter(QWidget):
                 break
             height = round(editor.blockBoundingRect(block).height())
             if block.isVisible() and top + height >= event.rect().top():
-                p.setPen(QColor("#c1d2e8" if block == editor.textCursor().block() else "#8094ad"))
+                p.setPen(QColor("#d3e2f2" if block == editor.textCursor().block() else "#7388a0"))
                 p.drawText(0, top, self.width()-10, editor.fontMetrics().height(), Qt.AlignmentFlag.AlignRight, str(block.blockNumber()+1))
             block = block.next()
         p.end()
@@ -142,10 +144,25 @@ class CodeEditor(QPlainTextEdit):
         self.gutter = Gutter(self)
         self.document().setDocumentMargin(8)
         self.colors = CodeColors(self.document())
+        self.current_line_format = QTextCharFormat()
+        self.current_line_format.setBackground(QColor("#152538"))
+        self.current_line_format.setProperty(QTextFormat.Property.FullWidthSelection, True)
         self.blockCountChanged.connect(self.update_gutter)
         self.updateRequest.connect(self.update_gutter)
         self.cursorPositionChanged.connect(self.gutter.update)
+        self.cursorPositionChanged.connect(self.highlight_current_line)
         self.update_gutter()
+        self.highlight_current_line()
+
+    def highlight_current_line(self):
+        if self.isReadOnly():
+            self.setExtraSelections([])
+            return
+        selection = QTextEdit.ExtraSelection()
+        selection.format = self.current_line_format
+        selection.cursor = self.textCursor()
+        selection.cursor.clearSelection()
+        self.setExtraSelections([selection])
 
     def update_gutter(self, *_):
         width = 17 + max(2, len(str(self.blockCount()))) * self.fontMetrics().horizontalAdvance("9")
@@ -161,51 +178,74 @@ class CodeEditor(QPlainTextEdit):
 
 
 STYLE = """
-QWidget {font-family:'Microsoft YaHei UI';font-size:14px;color:#344866;}
-QMainWindow,QWidget#base,QDialog,QMessageBox {background:#eff3f8;}
-QFrame#rail {background:#19283b;border:0;}
-QLabel#brand {color:#f3f8ff;font-size:23px;font-weight:700;}
-QLabel#brandMark {background:#9ee4c8;border-radius:9px;}
-QLabel#railTitle {font-size:12px;color:#a8bcd2;font-weight:600;}
-QListWidget#navigation {background:transparent;border:0;outline:0;padding:0;color:#d4dfeb;}
-QListWidget#navigation::item {border-radius:7px;padding:10px 6px;margin:2px 0;}
-QListWidget#navigation::item:hover {background:#263950;}
-QListWidget#navigation::item:selected {color:#ddfff1;background:#304b50;border-left:3px solid #97e3c2;}
-QPushButton#railAction {text-align:left;color:#cbd9e8;background:transparent;border:0;padding:9px;}
-QPushButton#railAction:hover {background:#2b4056;}
-QFrame#card,QFrame#ioCard {background:#ffffff;border:1px solid #d5deea;border-radius:11px;}
-QLabel#heading {font-size:24px;font-weight:700;color:#273d5b;}
-QLabel#section,QLabel#ioTitle {font-weight:600;color:#354b68;}
-QLabel#summary,QLabel#hint {color:#526782;}
-QLabel#hint {font-size:12px;}
-QLabel#formNote {color:#586c85;}
-QPushButton,QToolButton,QComboBox {background:#ffffff;border:1px solid #cbd6e3;border-radius:6px;padding:6px 12px;color:#354c6a;}
-QPushButton:hover,QToolButton:hover,QComboBox:hover {background:#edf4f9;border-color:#96afc7;}
-QPushButton:focus,QToolButton:focus,QComboBox:focus,QLineEdit:focus,QPlainTextEdit:focus {border:1px solid #4986b6;}
-QPushButton#submit {background:#166a68;border:1px solid #166a68;color:#ffffff;font-weight:600;padding:7px 17px;}
-QPushButton#submit:hover {background:#105653;}
-QPushButton#coach {background:#eeecf9;color:#625285;border-color:#d8d1eb;}
-QPushButton:disabled,QPushButton#submit:disabled {background:#e8edf2;color:#697b90;border-color:#d3dbe5;}
+* {outline: 0;}
+QWidget {font-family:'Microsoft YaHei UI','Segoe UI';font-size:14px;color:#d5e1ef;}
+QMainWindow,QWidget#base,QDialog,QMessageBox {background:#0a1018;}
+QFrame#topbar {background:#0b121c;border:0;border-bottom:1px solid #1a2838;}
+QLabel#brandMark {background:#5fe2c4;border-radius:8px;}
+QLabel#appBrand {color:#f2f8ff;font-size:19px;font-weight:700;}
+QLabel#appSub {color:#7c93ab;font-size:11px;}
+QPushButton#topAction {background:transparent;border:1px solid transparent;color:#a9bdd4;padding:7px 10px;border-radius:6px;}
+QPushButton#topAction:hover {background:#152335;border-color:#22354a;color:#e5f0fb;}
+QPushButton#topAction:pressed {background:#0e1a29;}
+QPushButton#topAction:disabled {color:#4f6378;}
+QFrame#rail {background:#0b131e;border:0;border-right:1px solid #172536;}
+QLabel#brand {color:#f2f8ff;font-size:23px;font-weight:700;}
+QLabel#railTitle {font-size:12px;color:#8aa1ba;font-weight:600;}
+QLabel#railCount {font-size:11px;color:#5e748c;}
+QListWidget#navigation {background:transparent;border:0;outline:0;padding:0;color:#c8d7e8;}
+QListWidget#navigation::item {border-radius:7px;padding:10px 7px;margin:2px 0;color:#b9cbe0;}
+QListWidget#navigation::item:hover {background:#132334;color:#e1eefb;}
+QListWidget#navigation::item:selected {color:#e4fff8;background:#14333b;border-left:3px solid #5ce0c3;padding-left:5px;}
+QFrame#card {background:#111b28;border:1px solid #203146;border-radius:11px;}
+QFrame#ioCard {background:#0c1622;border:1px solid #1c2c3f;border-radius:8px;}
+QLabel#heading {font-size:22px;font-weight:700;color:#eef6ff;}
+QLabel#summary {color:#8ea4bc;font-size:13px;}
+QLabel#section,QLabel#ioTitle {font-weight:600;color:#b3c5d9;font-size:12px;}
+QLabel#ioTitle {padding:1px 0;}
+QLabel#hint {color:#71869d;font-size:12px;}
+QLabel#meta {color:#69d9c3;font-size:12px;font-weight:600;padding:1px 0;}
+QLabel#dictText {color:#c9d8e8;font-size:14px;}
+QLabel#formNote {color:#8ea4bc;}
+QPushButton,QToolButton,QComboBox {background:#142233;border:1px solid #2a3c52;border-radius:6px;padding:6px 12px;color:#d6e2ef;}
+QPushButton:hover,QToolButton:hover,QComboBox:hover {background:#1b2e43;border-color:#3b5470;}
+QPushButton:pressed {background:#0f1c2c;}
+QPushButton:focus,QToolButton:focus,QComboBox:focus,QLineEdit:focus,QPlainTextEdit:focus {border:1px solid #4d9adf;}
+QPushButton:disabled,QPushButton#submit:disabled {background:#101c2a;color:#5f7389;border-color:#1d2d3f;}
+QPushButton#submit {background:#198d7b;border:1px solid #20a38e;color:#f3fffc;font-weight:600;padding:7px 17px;}
+QPushButton#submit:hover {background:#20a18c;border-color:#2dc0a6;}
+QPushButton#coach {background:#2a2344;color:#d8cbff;border-color:#4b3f70;}
+QPushButton#coach:hover {background:#352c54;border-color:#6656a0;}
+QPushButton#linkButton {background:transparent;border:0;color:#67c9ff;padding:4px 2px;text-align:left;}
+QPushButton#linkButton:hover {color:#a7e0ff;text-decoration:underline;background:transparent;}
 QComboBox {padding-right:22px;}
 QComboBox::drop-down {width:20px;border:0;background:transparent;}
-QComboBox QAbstractItemView,QMenu {background:#fff;color:#354967;border:1px solid #cad6e4;padding:5px;selection-background-color:#ddedf4;selection-color:#214963;}
+QComboBox QAbstractItemView,QMenu {background:#101d2c;color:#d9e6f3;border:1px solid #2b3f56;padding:5px;selection-background-color:#1b4651;selection-color:#ebfffb;}
 QMenu::item {padding:7px 18px;border-radius:4px;}
-QMenu::item:selected {background:#ddedf4;color:#214963;}
-QLineEdit,QPlainTextEdit,QListWidget,QScrollArea {background:#ffffff;color:#354967;border:1px solid #cfdae6;border-radius:6px;padding:6px;selection-background-color:#3067a3;selection-color:white;}
-QPlainTextEdit#codeEditor {font-family:'Cascadia Mono','Consolas';font-size:15px;background:#1d2b40;color:#e3eaf5;border:1px solid #243750;border-radius:6px;padding:0;}
-QPlainTextEdit#console {font-family:'Cascadia Mono','Microsoft YaHei UI';background:#fff;border:0;padding:0;color:#354b64;}
+QMenu::item:selected {background:#1b4651;color:#ebfffb;}
+QLineEdit,QPlainTextEdit,QListWidget,QScrollArea {background:#0e1825;color:#d9e5f2;border:1px solid #24364b;border-radius:7px;padding:6px;selection-background-color:#235d68;selection-color:#ffffff;}
+QScrollArea {background:transparent;border:0;}
+QPlainTextEdit#codeEditor {font-family:'Cascadia Mono','Consolas','Microsoft YaHei UI';font-size:14px;background:#0c1520;color:#e4edf8;border:1px solid #1f3145;border-radius:8px;padding:0;}
+QPlainTextEdit#console {font-family:'Cascadia Mono','Microsoft YaHei UI';background:#0c1520;border:0;padding:2px;color:#cbd9e8;}
+QPlainTextEdit#reading {background:#0c1724;color:#cddcec;border:1px solid #1d2e41;border-radius:8px;padding:10px;}
+QPlainTextEdit#exampleCode {font-family:'Cascadia Mono','Consolas','Microsoft YaHei UI';font-size:13px;background:#0a141f;color:#dfeaf6;border:1px solid #1d2e42;border-radius:8px;padding:10px;}
+QProgressBar {border:1px solid #2a3c52;border-radius:5px;background:#0e1825;text-align:center;color:#d9e5f2;}
+QProgressBar::chunk {background:#1d9b88;border-radius:4px;}
 QTabWidget::pane {border:0;background:transparent;}
-QTabBar::tab {color:#566a85;border:0;border-bottom:2px solid transparent;padding:8px 11px;margin-right:2px;}
-QTabBar::tab:selected {color:#135f62;border-bottom:2px solid #197875;font-weight:600;}
-QTabBar::tab:hover {color:#236c75;}
-QTabBar::tab:disabled {color:#8692a4;}
+QTabBar::tab {color:#7f95ad;background:transparent;border:0;border-bottom:2px solid transparent;padding:8px 12px;margin-right:2px;font-weight:500;}
+QTabBar::tab:selected {color:#e9f5ff;border-bottom:2px solid #5ce0c3;font-weight:600;}
+QTabBar::tab:hover {color:#b9d7e9;}
+QTabBar::tab:disabled {color:#4a5e75;}
+QTabWidget#sideTabs QTabBar::tab {padding:10px 20px;font-size:14px;}
 QListWidget::item {padding:5px;}
-QListWidget::item:selected {background:#ddedf2;color:#234b63;}
+QListWidget::item:selected {background:#173d48;color:#e7fffb;}
 QSplitter::handle {width:8px;background:transparent;}
-QCheckBox {spacing:10px;color:#344866;}
-QScrollBar:vertical {width:10px;background:#e6ecf2;border:0;}
-QScrollBar:horizontal {height:10px;background:#e6ecf2;border:0;}
-QScrollBar::handle {background:#a6b5c7;border-radius:4px;min-width:16px;min-height:16px;}
+QSplitter::handle:hover {background:#203348;}
+QCheckBox {spacing:10px;color:#d5e2ef;}
+QScrollBar:vertical {width:10px;background:#0b1521;border:0;}
+QScrollBar:horizontal {height:10px;background:#0b1521;border:0;}
+QScrollBar::handle {background:#30465e;border-radius:4px;min-width:16px;min-height:16px;}
+QScrollBar::handle:hover {background:#3f5a77;}
 QScrollBar::add-line,QScrollBar::sub-line {width:0;height:0;}
-QToolTip {color:#f4f8ff;background:#263a54;border:0;padding:5px;}
+QToolTip {color:#e6eef8;background:#1b2a3c;border:1px solid #344d68;padding:5px;}
 """
